@@ -1,0 +1,33 @@
+# experiments/
+
+下游对照的步骤和书面记录。生成图放在本机 `out/`，该目录已被忽略。
+
+## 范围
+
+在一台机器上用 ComfyUI 或同等界面，加载：
+
+- [control_v11f1p_sd15_depth](https://huggingface.co/lllyasviel/control_v11f1p_sd15_depth)
+- [control_v11p_sd15_normalbae](https://huggingface.co/lllyasviel/control_v11p_sd15_normalbae)
+
+三组，提示词保持同一句：
+
+1. 只有提示词。
+2. 只有 `depth.png`。
+3. `depth.png` 加 `normal.png`。
+
+只记录人物左右和前后遮挡有没有保住。失败和变形写下来，不把提示词调到「看起来像」为止。颜色图和阴影图不喂给这两个模型。
+
+## 记录格式
+
+每一组写：日期、导出时的 commit、提示词、权重名、种子、实际看到的站位、对应的本地文件名（不把文件加进 Git）。
+
+## 规则
+
+| 类别 | 说明 |
+|------|------|
+| GitHub | 只提交本 README 和以后追加的记录 markdown |
+| gitignore | `out/` 与图片 |
+| 只读 | 三组的定义 |
+| 可编辑 | 记录（刘） |
+
+不把 ComfyUI 本体、模型权重放进本仓库。

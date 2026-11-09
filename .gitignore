@@ -1,0 +1,23 @@
+# 依赖与构建
+node_modules/
+dist/
+.vite/
+*.local
+
+# 实验输出（步骤留在 experiments/）
+experiments/out/
+experiments/**/*.png
+experiments/**/*.jpg
+experiments/**/*.webp
+!experiments/README.md
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# 日志
+logs/
+*.log
