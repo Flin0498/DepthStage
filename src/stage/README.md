@@ -2,6 +2,8 @@
 
 可以摆进棚里的物体，以及怎么挪它们。
 
+> 新分工说明：2026-11-16 用户提供的新细则将物体交互划归 A，B 改为双机位、焦距和对焦平面。此目录保留此前独立模块与 26 项回归测试；当前主工程使用 `Studio` 原有物体控制器，没有再初始化第二套 stage 控制器。新版 B 接口见 `../camera/README.md`。
+
 ## 范围
 
 - 四种几何：方块、球、圆柱、胶囊。一键添加，Delete 删除。
@@ -30,7 +32,7 @@
 - `objects.js`：四种基本体工厂、底面贴地及自有资源释放。
 - `tests/stage.test.mjs`：Node 内置测试，真实 Three.js 数学与控制器，模拟 DOM 事件。
 
-运行依赖只有 `three`。已在独立临时目录验证 `three@0.187.0`；主工程尚未确定版本，接入时应由团队统一版本，不要装两份 Three.js。模块使用 ES modules，不需要 React。
+运行依赖只有 `three`。此前在临时目录验证过 `three@0.187.0`；同步新主工程后，已统一使用锁文件的 `three@0.186.1` 并重跑全部 26 项测试。不要另装第二份 Three.js。模块使用 ES modules，不需要 React。
 
 ## 接入示例
 
@@ -91,7 +93,7 @@ stage.dispose();
 - 宿主仍负责 `renderer.render(scene, activeCamera)`、resize 和相机投影矩阵更新。使用 OrbitControls 阻尼时，宿主应仅在 `orbitControls.enabled` 为真时调用其 `update()`，防止操作期间继续推进残余相机运动。
 - 未来灯光拖拽应与本模块协调手势所有权；本次没有实现灯光交互。导出时宿主应临时隐藏 `stage.helper` 并恢复可见性，避免旋转环进入通道图。
 
-TransformControls 通过 `disconnect()` 解除自带 DOM 绑定，由本模块统一向公开的 `pointerHover/pointerDown/pointerMove/pointerUp` 方法传递归一化指针；不访问其下划线内部字段。这些方法已按 0.187.0 源码和真实控制器测试核对，团队换版本时需要重跑旋转测试。参考：[Three.js TransformControls 文档](https://threejs.org/docs/pages/TransformControls.html)及其链接的官方源码；没有拷贝第三方实现。
+TransformControls 通过 `disconnect()` 解除自带 DOM 绑定，由本模块统一向公开的 `pointerHover/pointerDown/pointerMove/pointerUp` 方法传递归一化指针；不访问其下划线内部字段。这些方法最初按 0.187.0 源码核对，当前已用主工程的 0.186.1 真实控制器重新测试，团队换版本时需要重跑旋转测试。参考：[Three.js TransformControls 文档](https://threejs.org/docs/pages/TransformControls.html)及其链接的官方源码；没有拷贝第三方实现。
 
 ## 测试与待验收项
 
@@ -106,7 +108,7 @@ node --test src/stage/tests/stage.test.mjs
 ```bash
 stage_test_dir=$(mktemp -d /tmp/previspass-stage-test.XXXXXX)
 npm install --prefix "$stage_test_dir" --ignore-scripts --no-audit --no-fund \
-  --proxy=http://127.0.0.1:7897 three@0.187.0
+  --proxy=http://127.0.0.1:7897 three@0.186.1
 npm --prefix "$stage_test_dir" pkg set type=module
 cp -R src/stage "$stage_test_dir/stage"
 node --test "$stage_test_dir/stage/tests/stage.test.mjs"
@@ -116,4 +118,4 @@ node --test "$stage_test_dir/stage/tests/stage.test.mjs"
 
 本次独立测试 26/26 通过，覆盖四种几何、非零地面高度、抓取偏移、释放时最终坐标、事件优先级、旋转约束、相机切换、中断和资源清理。新增旋转回归覆盖 89°、91°、120°、180°、270°、-170°、-91°、-120°、-180°，以及正反两个方向各 40 次、每次 23° 的连续更新（累计 ±920°），同时验证位置和底面高度不变。测试没有创建 WebGLRenderer，DOM 是模拟事件表面；不能据此宣称浏览器视觉验收通过。正式测试文件保留在 `tests/`。本次使用的临时目录已核对为测试专用，但自动审批审查阻止了删除操作，目录尚未清理。
 
-主工程接入后仍须实际检查：四种物体可见且受光、Y 环显示与操作手感、快速拖出画布、双机位切换、OrbitControls 阻尼、与灯光手势协调、四张导出图不含 helper。当前仓库没有根入口与 Vite 依赖文件，本次没有执行 `npm run dev`、生产构建或这些浏览器验收，也未修改 `docs/验收.md` 的状态。
+以上独立模块最初交付时尚无工程入口。当时没有执行浏览器验收，也未修改 `docs/验收.md` 的状态。当前主工程已经接入新版 B 相机系统并执行构建及浏览器联调，详见 `../camera/README.md`；旧 stage 模块保留测试，未重复挂载到主工程的画布。物体约束、清场与灯光由最新分工的 A / D 继续负责。

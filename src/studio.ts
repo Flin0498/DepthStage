@@ -1,3 +1,5 @@
+import { CinematicCameraRig, type CameraView } from './camera/CinematicCameraRig';
+import { FocusPlaneDrag } from './camera/FocusPlaneDrag';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
@@ -156,7 +158,12 @@ export class Studio {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 300);
-  readonly orbit: OrbitControls;
+  readonly cameraRig: CinematicCameraRig;
+  private shotOrbit: OrbitControls;
+  private directorOrbit: OrbitControls;
+  private focusDrag: FocusPlaneDrag;
+  get orbit(): OrbitControls { return this.cameraRig.view === 'director' ? this.directorOrbit : this.shotOrbit; }
+  get activeCamera(): THREE.PerspectiveCamera { return this.cameraRig.activeCamera; }
   readonly gizmo: TransformControls;
   readonly timeline = new Timeline();
   readonly entries = new Map<string, Entry>();
@@ -225,12 +232,20 @@ export class Studio {
     this.scene.add(this.handles);
 
     this.camera.position.set(4, 2.2, 7);
-    this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
-    this.orbit.target.set(0, 1, 0);
-    this.orbit.enableDamping = true;
-    this.orbit.update();
+    this.shotOrbit = new OrbitControls(this.camera, this.renderer.domElement);
+    this.shotOrbit.target.set(0, 1, 0);
+    this.shotOrbit.enableDamping = true;
+    this.shotOrbit.update();
+    this.cameraRig = new CinematicCameraRig(this.camera, this.shotOrbit.target);
+    this.directorOrbit = new OrbitControls(this.cameraRig.directorCamera, this.renderer.domElement);
+    this.directorOrbit.target.copy(this.shotOrbit.target);
+    this.directorOrbit.enableDamping = true;
+    this.directorOrbit.update();
+    this.shotOrbit.enabled = false;
+    this.scene.add(this.cameraRig.helper);
+    this.focusDrag = new FocusPlaneDrag(this.renderer.domElement, this.cameraRig, () => this.orbit, () => this.onChange());
 
-    this.gizmo = new TransformControls(this.camera, this.renderer.domElement);
+    this.gizmo = new TransformControls(this.activeCamera, this.renderer.domElement);
     this.gizmo.setSize(0.8);
     this.gizmo.addEventListener('dragging-changed', (e) => {
       this.orbit.enabled = !(e as unknown as { value: boolean }).value;
@@ -240,11 +255,11 @@ export class Studio {
     this.scene.add(this.gizmo.getHelper());
 
     this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.gtao = new GTAOPass(this.scene, this.camera, 16, 16);
+    this.composer.addPass(new RenderPass(this.scene, this.activeCamera));
+    this.gtao = new GTAOPass(this.scene, this.activeCamera, 16, 16);
     this.gtao.enabled = this.settings.ao;
     this.composer.addPass(this.gtao);
-    this.outline = this.makeOutline(this.camera);
+    this.outline = this.makeOutline(this.activeCamera);
     this.outline.thickness = Math.min(2, window.devicePixelRatio);
     this.composer.addPass(this.outline);
     this.composer.addPass(new OutputPass());
@@ -255,8 +270,35 @@ export class Studio {
     this.renderer.setAnimationLoop(() => this.tick());
   }
 
+  setCameraView(view: CameraView): void {
+    this.focusDrag.cancel();
+    // End a transform before replacing its camera.
+    this.gizmo.pointerUp(new PointerEvent('pointerup', { button: 0 }));
+    this.cameraRig.setView(view);
+    this.shotOrbit.enabled = view === 'shot';
+    this.directorOrbit.enabled = view === 'director';
+    const camera = this.activeCamera;
+    this.gizmo.camera = camera;
+    (this.composer.passes[0] as RenderPass).camera = camera;
+    this.gtao.camera = camera;
+    this.outline.camera = camera;
+    this.onChange();
+  }
+
+  setFocalLength(mm: number): void {
+    // A lens choice supersedes old animated FOV keys, keeping the chosen focal length stable.
+    this.timeline.tracks.delete('camera.fov');
+    this.cameraRig.setFocalLength(mm);
+    this.onChange();
+  }
+
+  setFocusDistance(distance: number): void {
+    this.cameraRig.setFocusDistance(distance);
+    this.onChange();
+  }
+
   private makeOutline(cam: THREE.Camera): EdgeOutlinePass {
-    return new EdgeOutlinePass(this.scene, cam, () => [this.grid, this.gizmo.getHelper(), this.handles]);
+    return new EdgeOutlinePass(this.scene, cam, () => [this.grid, this.gizmo.getHelper(), this.handles, this.cameraRig.helper]);
   }
 
   async loadMannequin(url: string): Promise<void> {
@@ -274,8 +316,7 @@ export class Studio {
     const h = Math.max(1, this.container.clientHeight);
     this.renderer.setSize(w, h);
     this.composer.setSize(w, h);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.cameraRig.setViewport(w / h, this.aspect);
   }
 
   // ------------------------------------------------------------------ objects
@@ -509,7 +550,7 @@ export class Studio {
       if (!down || Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 4 || this.gizmo.dragging) return;
       const r = el.getBoundingClientRect();
       const ndc = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
-      this.withDisplayFov(() => this.ray.setFromCamera(ndc, this.camera));
+      this.withDisplayFov(() => this.ray.setFromCamera(ndc, this.activeCamera));
       if (this.handles.children.length) {
         const h = this.ray.intersectObjects(this.handles.children, false)[0];
         if (h && this.selection) return this.select({ entry: this.selection.entry, bone: h.object.userData.bone });
@@ -574,7 +615,7 @@ export class Studio {
   keyCamera(ease: import('./timeline').Easing = 'easeInOut'): void {
     const t = this.time;
     this.timeline.key('camera.position', 'vec', t, this.camera.position.toArray(), ease);
-    this.timeline.key('camera.target', 'vec', t, this.orbit.target.toArray(), ease);
+    this.timeline.key('camera.target', 'vec', t, this.shotOrbit.target.toArray(), ease);
     this.timeline.key('camera.fov', 'vec', t, [this.camera.fov], ease);
     this.onChange();
   }
@@ -606,10 +647,10 @@ export class Studio {
     const ct = vals.get('camera.target');
     const cf = vals.get('camera.fov');
     if (cp) this.camera.position.fromArray(cp);
-    if (ct) this.orbit.target.fromArray(ct);
+    if (ct) this.shotOrbit.target.fromArray(ct);
     if (cf) this.camera.fov = cf[0];
     if (cp || ct || cf) {
-      this.camera.lookAt(this.orbit.target);
+      this.camera.lookAt(this.shotOrbit.target);
       this.camera.updateProjectionMatrix();
     }
     this.scene.updateMatrixWorld(true);
@@ -628,29 +669,17 @@ export class Studio {
       if (t > this.timeline.duration) t = 0;
       this.applyTime(t);
     } else {
-      this.orbit.update();
+      if (this.orbit.enabled) this.orbit.update();
     }
+    this.cameraRig.updateHelpers();
     this.updateHandles();
     this.withDisplayFov(() => this.composer.render());
   }
 
-  /**
-   * camera.fov is the vertical FOV of the EXPORT frame (aspect = this.aspect). When the viewport is
-   * narrower than the export frame, widen the viewport FOV temporarily so the whole frame (the white
-   * gate) stays visible. Exports therefore never depend on the window size.
-   */
+  /** Compatibility wrapper: the rig owns a preview projection matching the film gate. */
   withDisplayFov<T>(fn: () => T): T {
-    const base = this.camera.fov;
-    if (this.camera.aspect >= this.aspect) return fn();
-    const k = this.aspect / this.camera.aspect;
-    this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(base) / 2) * k));
-    this.camera.updateProjectionMatrix();
-    try {
-      return fn();
-    } finally {
-      this.camera.fov = base;
-      this.camera.updateProjectionMatrix();
-    }
+    this.cameraRig.updateHelpers();
+    return fn();
   }
 
   // ------------------------------------------------------------------ export
@@ -675,10 +704,10 @@ export class Studio {
    */
   renderExport(w: number, h: number, pass: 'beauty' | 'depth' | 'normal' = 'beauty', transparent = false): HTMLCanvasElement {
     const r = this.getExportRenderer(w, h);
-    const cam = this.camera.clone();
+    const cam = this.cameraRig.exportCamera(w / h);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
-    const hidden: THREE.Object3D[] = [this.gizmo.getHelper(), this.handles];
+    const hidden: THREE.Object3D[] = [this.gizmo.getHelper(), this.handles, this.cameraRig.helper];
     if (pass !== 'beauty' || transparent) hidden.push(this.grid);
     if (transparent) hidden.push(this.ground);
     const vis = hidden.map((o) => o.visible);
@@ -772,7 +801,7 @@ export class Studio {
       version: 1,
       name,
       objects: [...this.entries.values()].map((e) => this.entryData(e)),
-      camera: { position: this.camera.position.toArray(), target: this.orbit.target.toArray(), fov: this.camera.fov },
+      camera: { position: this.camera.position.toArray(), target: this.shotOrbit.target.toArray(), fov: this.camera.fov },
       timeline: this.timeline.toJSON(),
       settings: { ...this.settings },
     };
@@ -783,10 +812,11 @@ export class Studio {
     this.clearScene();
     for (const o of p.objects) this.addObject(o.type, o);
     this.camera.position.fromArray(p.camera.position);
-    this.orbit.target.fromArray(p.camera.target);
+    this.shotOrbit.target.fromArray(p.camera.target);
     this.camera.fov = p.camera.fov;
     this.camera.updateProjectionMatrix();
-    this.orbit.update();
+    this.camera.lookAt(this.shotOrbit.target);
+    this.cameraRig.updateHelpers();
     const tl = Timeline_fromJSON(p.timeline);
     this.timeline.tracks = tl.tracks;
     this.timeline.duration = tl.duration;

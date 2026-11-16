@@ -11,7 +11,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run && node --test src/stage/tests/stage.test.mjs",
+    "test:camera": "vitest run tests/camera-rig.test.ts tests/focus-drag.test.ts",
+    "verify:member-b": "node scripts/verify-member-b.mjs",
     "proxy": "node server/proxy.mjs"
   },
   "dependencies": {

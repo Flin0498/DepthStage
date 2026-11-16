@@ -63,8 +63,8 @@
 | --- | --- | --- |
 | 三点布光 + 色温 | 只有 hemisphere + 两盏 directional | 第 3 周：Key/Fill/Rim 三盏 SpotLight + 色温表 |
 | 仅主光投射阴影 | 阴影是全局开关 | 第 3 周：逐灯 `castShadow`，隔离出白模阴影通道 |
-| 双机位 | `ProjectData` 只有一台 camera | 第 2 周：加第二台相机 + 导演/机位切换 |
-| 35/50/85mm 焦段 | 只有 fov | 第 2 周：`vFOV = 2·atan(20.25 / (2f))` |
+| 双机位 | 本功能分支已由 B 实现独立导演相机与摄影机机位 | `camera` 保留为导出机位；当前显示使用 `activeCamera`，见 `src/camera/README.md` |
+| 35/50/85mm 焦段 | 本功能分支已由 B 实现三档与对焦辅助平面 | `vFOV = 2·atan(20.25 / (2f))`；Alt + 左键拖动对焦平面 |
 | 多镜头序列 `shots[]` | 无（`shots.ts` 只是运镜预设） | 第 3 周，**这是差异化的核心** |
 | 四宫格预览 | 无 | 第 4 周 |
 
@@ -76,3 +76,14 @@ npm run dev      # http://localhost:5173
 npm run build    # 类型检查 + 打包
 npm test         # 35 个上游测试
 ```
+
+## Member B 后续实现：双机位、焦距与对焦平面
+
+本节记录功能分支上的新增工作，不表示已合并 main 或已打 v0.2 标签。
+
+- `src/camera/`：独立相机系统、匹配电影画框的预览投影，以及可拖拽的可视化对焦平面。
+- `src/studio.ts` / `src/main.ts` / `index.html`：接入一键视角切换、三档焦距、对焦距离与可见性控制；保留既有模型、选择、物体控制、时间轴、灯光和导出功能。
+- 导出固定使用摄影机机位，所有原有通道均隐藏编辑辅助平面；导演视角的轨道操作不改动摄影机机位。
+- 使用同一锁文件的 Three.js 0.186.1，不初始化旧 stage 的第二套物体控制器；现有 TransformControls、射线拾取和后处理统一切换 `activeCamera`。
+- 新细则将旧物体交互职责划给 A。本分支保留 `src/stage/` 及其 26 项回归，不改变 A 的默认场景清理、物体约束与灯光工作。
+- 验证与接口说明：`src/camera/README.md`。`npm test` 现包括 57 项 Vitest 和 26 项 stage 回归；浏览器验证使用 `npm run verify:member-b`。

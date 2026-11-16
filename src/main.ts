@@ -16,6 +16,41 @@ const studio = new Studio($('#viewport'));
 let lastVideo: Blob | null = null;
 let busyAbort: AbortController | null = null;
 
+// Member B: independent director/shot views, full-frame 16:9 lenses, focus helper.
+function syncCameraInputs(): void {
+  const rig = studio.cameraRig;
+  const isShot = rig.view === 'shot';
+  $('#cameraView').textContent = isShot ? '机位视角 → 导演视角' : '导演视角 → 机位视角';
+  $('#cameraView').setAttribute('aria-pressed', String(isShot));
+  const lens = $<HTMLSelectElement>('#cameraLens');
+  const focal = rig.focalLength;
+  lens.value = [35, 50, 85].find((n) => Math.abs(n - focal) < 0.01)?.toString() ?? '';
+  $<HTMLInputElement>('#cameraFocus').value = rig.focusDistance.toFixed(2);
+  $<HTMLInputElement>('#cameraFocusVisible').checked = rig.focusVisible;
+  $('#gate').hidden = !isShot;
+  $('#cameraHint').textContent = isShot
+    ? '摄影机机位：所见为导出构图；切回导演视角可拖拽对焦平面。'
+    : '导演视角：自由观察；Alt + 左键拖拽蓝色对焦平面。导出始终使用摄影机机位。';
+}
+$('#cameraView').onclick = () => {
+  studio.setCameraView(studio.cameraRig.view === 'director' ? 'shot' : 'director');
+  syncCameraInputs();
+};
+$<HTMLSelectElement>('#cameraLens').onchange = (event) => {
+  studio.setFocalLength(Number((event.target as HTMLSelectElement).value));
+  syncCameraInputs();
+};
+$<HTMLInputElement>('#cameraFocus').onchange = (event) => {
+  const distance = Number((event.target as HTMLInputElement).value);
+  if (Number.isFinite(distance)) studio.setFocusDistance(distance);
+  syncCameraInputs();
+};
+$<HTMLInputElement>('#cameraFocusVisible').onchange = (event) => {
+  studio.cameraRig.focusVisible = (event.target as HTMLInputElement).checked;
+  studio.cameraRig.updateHelpers();
+};
+syncCameraInputs();
+
 // ----------------------------------------------------------------- helpers
 const exportSize = () => ({ w: Math.min(4096, Math.max(64, +$<HTMLInputElement>('#exW').value)), h: Math.min(4096, Math.max(64, +$<HTMLInputElement>('#exH').value)) });
 const ease = () => $<HTMLSelectElement>('#tlEase').value as Easing;
@@ -25,8 +60,9 @@ function updateGate(): void {
   const { w, h } = exportSize();
   const a = w / h;
   studio.aspect = a;
+  studio.cameraRig.setViewport(Math.max(1, vp.clientWidth) / Math.max(1, vp.clientHeight), a);
   const W = vp.clientWidth, H = vp.clientHeight;
-  // camera FOV is defined for the export frame; Studio.withDisplayFov keeps that frame inside the viewport
+  // The rig's preview projection keeps the export film frame inside the viewport.
   let gh = H, gw = H * a;
   if (gw > W) { gw = W; gh = W / a; }
   Object.assign($('#gate').style, { width: `${gw}px`, height: `${gh}px`, left: `${(W - gw) / 2}px`, top: `${(H - gh) / 2}px` });
@@ -150,6 +186,7 @@ $<HTMLInputElement>('#fileLoad').onchange = async (ev) => {
 function loadProjectText(text: string): void {
   const p = parseProject(text);
   studio.loadProject(p);
+  syncCameraInputs();
   syncTimelineInputs();
   syncViewInputs();
 }
@@ -395,7 +432,7 @@ let changeQueued = false;
 studio.onChange = () => {
   if (changeQueued) return;
   changeQueued = true;
-  requestAnimationFrame(() => { changeQueued = false; refreshOutliner(); refreshProps(); drawTimeline(); });
+  requestAnimationFrame(() => { changeQueued = false; refreshOutliner(); refreshProps(); drawTimeline(); syncCameraInputs(); });
 };
 studio.onSelect = () => { refreshOutliner(); refreshProps(); drawTimeline(); };
 let lastTimeDraw = 0;

@@ -43,6 +43,15 @@
         <button id="btnLoad" data-i18n="load"></button>
         <input type="file" id="fileLoad" accept=".json,application/json" hidden />
       </div>
+      <div class="group" id="cameraPanel">
+        <button id="cameraView" type="button" aria-pressed="false">导演视角 → 机位视角</button>
+        <label>机位焦距 <select id="cameraLens" aria-label="机位焦距">
+          <option value="" disabled>自定义 / 动画</option>
+          <option value="35">35 mm</option><option value="50" selected>50 mm</option><option value="85">85 mm</option>
+        </select></label>
+        <label>对焦距离 <input id="cameraFocus" aria-label="对焦距离" type="number" min="0.1" max="285" step="0.1" value="5" /> m</label>
+        <label><input id="cameraFocusVisible" type="checkbox" checked /> 对焦平面</label>
+      </div>
       <div class="spacer"></div>
       <div class="group seg" id="langSeg"><button data-lang="zh">中文</button><button data-lang="en">EN</button></div>
       <a class="gh" href="https://github.com/stevenke1981/greybox-previs-studio" target="_blank" rel="noopener">GitHub</a>
@@ -56,6 +65,7 @@
     <main id="viewport">
       <div id="gate"></div>
       <div id="hint" data-i18n="hint"></div>
+      <div id="cameraHint">导演视角：自由观察；Alt + 左键拖拽蓝色对焦平面。导出始终使用摄影机机位。</div>
       <div id="busy" hidden><span id="busyText"></span> <button id="busyCancel" data-i18n="cancel"></button></div>
     </main>
 
