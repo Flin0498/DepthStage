@@ -21,18 +21,46 @@ CS440 计算机图形学课程项目。在浏览器里摆一个白棚，用同�
 | `experiments/` | ControlNet 对照的步骤和结果记录 |
 | `assets/` | 首版不放模型；只留说明 |
 
-首版不引入骨骼、时间轴、模型导入、WebGPU，也不把 [direct-light](https://github.com/oukeming64-tech/direct-light) 整仓拷进本仓库。对照关系见 [`docs/参考项目.md`](docs/参考项目.md)。
+不引入 WebGPU，也不把 `direct-light` / `CozyClay` 整仓拷进本仓库。实际代码基线是 [greybox-previs-studio](https://github.com/stevenke1981/greybox-previs-studio)（MIT）。对照关系见 [`docs/参考项目.md`](docs/参考项目.md)，与基线文档的差异见下文。
 
 ## 运行
 
-源码尚未接入打包。约定栈是 Vite + Three.js，入口放在仓库根的 `index.html`。依赖安装后：
+已接入打包：Vite + Three.js，入口是仓库根的 `index.html`。Node 需 20.19+（本机实测 v22.16）。
 
 ```bash
 npm install
-npm run dev
+npm run dev      # http://localhost:5173
+```
+
+构建与测试：
+
+```bash
+npm run build    # tsc --noEmit + vite build
+npm test         # 35 个单元测试（上游自带）
 ```
 
 `node_modules/` 与 `dist/` 不提交。
+
+## 代码基线
+
+`src/` 下的实现以 [greybox-previs-studio](https://github.com/stevenke1981/greybox-previs-studio)（MIT）为起点改造：
+
+- 上游 README 与许可证：`docs/upstream-greybox-README.md`、`docs/upstream-greybox-LICENSE`（按 MIT 要求保留）
+- 相对上游改了什么、为什么改：见 [`PATCHES.md`](PATCHES.md)
+
+当前 `src/` 是上游的扁平模块（`main.ts`、`studio.ts`、`exporters.ts`、`project.ts` 等），
+上面布局表里的 `src/studio|stage|passes|preview/` 是原定目标，尚未迁移。
+
+## 与基线文档的已知差异
+
+代码先行了一步，下面三点与 `docs/基线.md` / `docs/导出约定.md` 不一致，需在第 2 周前定稿：
+定稿前不要在报告里写「已兼容 NormalBAE」。
+
+1. **法线极性**：约定写 `(n * 0.5) + 0.5`；实现按 ControlNet 1.1 的 ScanNet 协议翻转了 R 通道
+   （`r = 0.5 - 0.5 * n.x`），背景填 `(128,128,255)`。先用立方体三个可见面核对，再决定是否回写约定。
+2. **骨骼与时间轴**：基线写「不引入」；当前代码来自上游，保留了时间轴与一键姿势，
+   单关节编辑与骨骼读数已在界面上隐藏（`src/style.css` 末尾）。
+3. **目录拆分**：见上节，尚未按 `studio / stage / passes / preview` 迁移。
 
 ## 成员角色
 

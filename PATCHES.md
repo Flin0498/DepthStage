@@ -1,0 +1,78 @@
+# v0.0 改动记录（相对上游 greybox-previs-studio）
+
+- 上游仓库：https://github.com/stevenke1981/greybox-previs-studio
+- 上游版本：`ed4e0f3` 之后的 master（package.json 0.1.0，three 0.186.1）
+- 上游许可：MIT，见 `LICENSE`（**未修改**，按课程要求保留原始版权声明）
+- 本仓库定位：`v0.0-base`，仅做"让上游输出符合 ControlNet 约定 + 适合零基础交互"的最小改动，不含新功能。
+
+> 报告里引用时建议写：*本项目以 greybox-previs-studio (MIT) 为基线，在其上完成了法线通道编码修复、
+> 数据通道渲染参数调整、交互裁剪与占位体扩展，其余功能未改动。*
+
+---
+
+## 1. 法线通道：翻转 R 通道 + 背景改为中性蓝
+
+- 文件：`src/studio.ts`
+- 改动：
+  - 新增 `makeNormalMaterial()`：基于官方 `MeshNormalMaterial`，用 `onBeforeCompile`
+    只替换片元输出的那一行，把 R 通道改为 `0.5 - 0.5 * n.x`。
+  - `private normalMat = makeNormalMaterial()`。
+  - 数据通道的 `scene.background` / `clearColor`：法线图用 `0x8080ff`，深度图仍为黑色。
+- 为什么：
+  - ControlNet 1.1 的 normal 模型要求法线遵循 ScanNet 协议 —— 官方 README 原话是
+    "blue is front, red is left, green is top"，即 `R = -x`；而 three.js 的视空间是
+    `+x` 朝右，直接输出会得到左右镜像的法线。
+  - 黑色背景在 BAE 约定下解码为 `(-1,-1,-1)`，相当于给背景注入了一层假几何；
+    中性蓝 `(0.5,0.5,1.0)` 才是"平法线"。
+- 注意：**不要**把 `MeshNormalMaterial` 换成自定义 `ShaderMaterial`。Xbot 是
+  `SkinnedMesh`，自定义材质默认不带 `skinning` / `skinnormal` 那套 chunk，法线会停在
+  绑定姿势。用 `onBeforeCompile` 才能同时拿到"翻 R"和"保留蒙皮"。
+
+## 2. 数据通道关闭 MSAA
+
+- 文件：`src/studio.ts`，`getExportRenderer()`
+- 改动：`antialias: true` → `false`。
+- 为什么：抗锯齿会把物体边缘混成半值像素，深度/法线是数据不是颜色，这些半值边缘会被
+  ControlNet 读成"不存在的一层几何"，表现为边缘光晕。
+
+## 3. 交互裁剪：隐藏单关节编辑，保留一键姿势
+
+- 文件：`index.html`、`src/style.css`
+- 改动：
+  - 给"姿勢模式"开关的 `<label>` 加 `id="poseModeRow"`，给骨骼读数行 `<p>` 加 `id="boneRow"`。
+  - `style.css` 末尾隐藏 `#poseModeRow, #boneRow`。
+  - `#poseBtns`（10 个一键姿势）与 `#pClip`（动作片段）**保留**。
+- 为什么：隐藏的是"进入骨骼编辑模式 + 当前骨骼读数"，保留的是"一键换姿势"。
+  这样视口里的 gizmo 永远作用于整个物体：点选 → 拖地板 → 绕 Y 转，符合零基础交互。
+- 默认站姿：上游 `src/main.ts` 新增人偶时已经调用 `studio.applyPose(e, 'stand')`，
+  即新建 Xbot 默认就是站立，不会停在 T-pose，此项无需改代码（已核对）。
+
+## 4. 新增胶囊体占位
+
+- 文件：`src/project.ts`、`src/studio.ts`、`index.html`、`src/i18n.ts`
+- 改动：`ObjectType` 与 `PRIMITIVE_TYPES` 增加 `'capsule'`；`buildPrimitive()` 增加
+  `CapsuleGeometry(0.28, 1.2, 8, 24)`（总高 1.76 m，脚贴地）；工具栏下拉加一项；i18n 加标签。
+- 为什么：主角用 Xbot（有头肩轮廓，深度/法线对 AI 更友好），群演/路人用胶囊（便宜、
+  不抢注意力）。二选一是错的，分工才对。
+
+---
+
+## 本版**没有**做的事（留给后面几周）
+
+| 项 | 现状 | 计划 |
+| --- | --- | --- |
+| 三点布光 + 色温 | 只有 hemisphere + 两盏 directional | 第 3 周：Key/Fill/Rim 三盏 SpotLight + 色温表 |
+| 仅主光投射阴影 | 阴影是全局开关 | 第 3 周：逐灯 `castShadow`，隔离出白模阴影通道 |
+| 双机位 | `ProjectData` 只有一台 camera | 第 2 周：加第二台相机 + 导演/机位切换 |
+| 35/50/85mm 焦段 | 只有 fov | 第 2 周：`vFOV = 2·atan(20.25 / (2f))` |
+| 多镜头序列 `shots[]` | 无（`shots.ts` 只是运镜预设） | 第 3 周，**这是差异化的核心** |
+| 四宫格预览 | 无 | 第 4 周 |
+
+## 快速验证
+
+```bash
+npm i
+npm run dev      # http://localhost:5173
+npm run build    # 类型检查 + 打包
+npm test         # 35 个上游测试
+```

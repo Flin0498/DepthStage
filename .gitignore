@@ -21,3 +21,9 @@ Thumbs.db
 # 日志
 logs/
 *.log
+
+# 本地环境变量与测试产物
+.env
+.env.*
+!.env.example
+test-results/
