@@ -17,6 +17,8 @@ export interface SceneObjectData {
   clipSpeed?: number;
   /** mannequin only: local bone quaternions keyed by short bone name, e.g. "LeftArm" */
   pose?: Record<string, number[]>;
+  /** mannequin only: local Hips bone offset, i.e. the crouch/seated drop that pose presets apply */
+  hips?: number[];
 }
 
 export interface CameraData {
@@ -75,6 +77,9 @@ export function parseProject(text: string): ProjectData {
     ids.add(o.id);
     if (!isNumArray(o.position, 3) || !isNumArray(o.quaternion, 4) || !isNumArray(o.scale, 3)) {
       throw new ProjectError(`bad transform on ${o.id}`);
+    }
+    if (o.hips !== undefined && !isNumArray(o.hips, 3)) {
+      throw new ProjectError(`bad hips offset on ${o.id}`);
     }
   }
   const cam = raw.camera;

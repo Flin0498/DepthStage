@@ -159,3 +159,16 @@ npm test         # 35 个上游测试
 - 重做与撤销共用 `restoreProject`，同样保留当前导演视角与视口模式。
 - `tests/history.test.ts` 扩展到 10 项，覆盖重做往返、新操作清空重做、
   重复提交不清空重做、重做上限与重置。
+
+## 2026-11-23 第十批：撤销/重做保真修复
+
+- **坐姿人偶不再“站起来”**：根因不是吸附，而是姿势只序列化了骨骼四元数，`Hips` 骨骼的
+  下蹲位移（`hipsDrop`，坐姿 -0.46m）从未写入快照。现在 `SceneObjectData` 增加可选 `hips`
+  （局部坐标，含校验），`entryData` 导出、`addObject` 恢复，项目文件与历史快照因此都能还原坐姿。
+- **撤销/重做不再重置相机**：`restoreProject` 在 `loadProject` 之后、`applyTime` 之后，
+  回写当前 `shotCamera`（位置/朝向/OrbitControls target）与导演机位，只有当视角模式变化时才切换；
+  时间轴相机关键帧先应用、再覆盖，避免被 t=0 的关键帧拉回初始机位。
+- **回归测试**：
+  - `tests/project.test.ts` 增加 `hips` 往返与非法值校验（共 69 项 Vitest）；
+  - `scripts/verify-history.mjs`（`npm run verify:history`）在真实浏览器里逐步撤销/重做，
+    断言坐姿 `Hips`、根节点 Y、导演机位、机位相机位置与视角模式全部保持不变（10 项检查）。

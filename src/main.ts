@@ -34,8 +34,13 @@ function restoreProject(text: string): void {
   // Undo restores scene data only: keep the user's current viewing angle and view mode.
   const viewMode = studio.cameraRig.view;
   const directorView = studio.getDirectorView();
+  const shotView = studio.getShotView();
   studio.select(null);
   studio.loadProject(parseProject(text));
+  // Timeline keys write the camera too, so re-apply time first and restore the live
+  // camera poses afterwards. Only scene data is undone.
+  studio.applyTime(studio.time);
+  studio.setShotView(shotView);
   studio.setDirectorView(directorView);
   if (studio.cameraRig.view !== viewMode) studio.setCameraView(viewMode);
   syncCameraInputs();
@@ -44,7 +49,6 @@ function restoreProject(text: string): void {
   refreshOutliner();
   refreshProps();
   drawTimeline();
-  studio.applyTime(studio.time);
 }
 
 function applyHistory(text: string, label: 'undo' | 'redo'): void {

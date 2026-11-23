@@ -304,6 +304,23 @@ export class Studio {
     };
   }
 
+  /** Live export camera pose; history restore must not move the user's current view. */
+  getShotView(): { position: THREE.Vector3; quaternion: THREE.Quaternion; target: THREE.Vector3 } {
+    return {
+      position: this.camera.position.clone(),
+      quaternion: this.camera.quaternion.clone(),
+      target: this.shotOrbit.target.clone(),
+    };
+  }
+
+  setShotView(view: { position: THREE.Vector3; quaternion: THREE.Quaternion; target: THREE.Vector3 }): void {
+    this.camera.position.copy(view.position);
+    this.camera.quaternion.copy(view.quaternion);
+    this.shotOrbit.target.copy(view.target);
+    this.shotOrbit.update();
+    this.cameraRig.updateHelpers();
+  }
+
   setDirectorView(view: { position: THREE.Vector3; target: THREE.Vector3 }): void {
     this.cameraRig.directorCamera.position.copy(view.position);
     this.directorOrbit.target.copy(view.target);
@@ -549,6 +566,9 @@ export class Studio {
     if (entry.bones && data?.pose) {
       for (const [b, q] of Object.entries(data.pose)) entry.bones.get(b)?.quaternion.fromArray(q);
     }
+    // The Hips offset carries the crouch/sit drop; without it a seated mannequin stands up
+    // every time a snapshot is restored.
+    if (entry.bones && data?.hips) entry.bones.get('Hips')?.position.fromArray(data.hips);
     if (entry.clip) this.setClip(entry, entry.clip);
     this.refreshOutline();
     this.onChange();
@@ -978,6 +998,8 @@ export class Studio {
       if (!e.clip) {
         d.pose = {};
         for (const [b, bone] of e.bones) if (bone.quaternion.angleTo(e.rest.get(b)!) > 1e-4) d.pose[b] = bone.quaternion.toArray();
+        const hips = e.bones.get('Hips');
+        if (hips) d.hips = hips.position.toArray();
       }
     }
     return d;
