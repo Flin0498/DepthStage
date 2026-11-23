@@ -258,6 +258,8 @@ export class Studio {
     this.gizmo.addEventListener('dragging-changed', (e) => {
       const dragging = (e as unknown as { value: boolean }).value;
       this.orbit.enabled = !dragging;
+      if (dragging) this.captureDragBounds();
+      else this.dragBounds = null;
       if (!dragging) {
         this.onChange();
         this.onGizmoDrop();
@@ -292,6 +294,21 @@ export class Studio {
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
     this.renderer.setAnimationLoop(() => this.tick());
+  }
+
+  /** Director observation pose is session state: undo must not move it. */
+  getDirectorView(): { position: THREE.Vector3; target: THREE.Vector3 } {
+    return {
+      position: this.cameraRig.directorCamera.position.clone(),
+      target: this.directorOrbit.target.clone(),
+    };
+  }
+
+  setDirectorView(view: { position: THREE.Vector3; target: THREE.Vector3 }): void {
+    this.cameraRig.directorCamera.position.copy(view.position);
+    this.directorOrbit.target.copy(view.target);
+    this.directorOrbit.update();
+    this.cameraRig.updateHelpers();
   }
 
   setCameraView(view: CameraView): void {
@@ -339,15 +356,16 @@ export class Studio {
    * the prop falls back to the floor.
    */
   private settleOnSupport(obj: THREE.Object3D): void {
-    obj.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(obj);
+    const box = this.boundsOf(obj);
     if (box.isEmpty()) return;
     const center = box.getCenter(new THREE.Vector3());
     const roots = [...this.entries.values()].map((e) => e.root).filter((r) => r !== obj && r.visible);
     let support = 0;
     this.supportRoot = null;
     if (roots.length) {
-      this.ray.set(new THREE.Vector3(center.x, box.max.y + 2.5, center.z), new THREE.Vector3(0, -1, 0));
+      // Probe from 1.2 m above the prop's feet: enough to see table tops and counters,
+      // short enough to keep the ray near the object.
+      this.ray.set(new THREE.Vector3(center.x, box.min.y + 1.25, center.z), new THREE.Vector3(0, -1, 0));
       this.ray.far = 100;
       const reach = box.min.y + Studio.STEP_UP;
       for (const hit of this.ray.intersectObjects(roots, true)) {
@@ -383,8 +401,7 @@ export class Studio {
     const mineCenter = new THREE.Vector3();
     const theirCenter = new THREE.Vector3();
     for (let pass = 0; pass < 3; pass++) {
-      obj.updateMatrixWorld(true);
-      mine.setFromObject(obj);
+      mine.copy(this.boundsOf(obj));
       if (mine.isEmpty()) return;
       mine.getCenter(mineCenter);
       let pushed = false;
@@ -392,8 +409,13 @@ export class Studio {
         if (e.root === obj || e.root === this.supportRoot || !e.root.visible) continue;
         theirs.setFromObject(e.root);
         if (theirs.isEmpty()) continue;
-        if (theirs.max.y <= mine.min.y + Studio.CONTACT_EPS) continue;
+        // Standing on or above an obstacle: never push it sideways. 3 cm absorbs float error.
+        if (mine.min.y >= theirs.max.y - Studio.CONTACT_EPS) continue;
         if (theirs.min.y >= mine.max.y - Studio.CONTACT_EPS) continue;
+        // Resting on furniture: only clearly taller obstacles (walls) may block, otherwise a
+        // prop placed next to a seated character gets shoved off the table every frame.
+        const onFurniture = this.supportRoot !== null && mine.min.y > 0.05;
+        if (onFurniture && theirs.max.y < mine.max.y + 0.3) continue;
         // Only overlapping pairs count, and the squeeze distance must clear the
         // obstacle entirely (a prop wider than a thin wall would otherwise stay inside).
         const overlapX = Math.min(mine.max.x, theirs.max.x) - Math.max(mine.min.x, theirs.min.x);
@@ -408,8 +430,7 @@ export class Studio {
         theirs.getCenter(theirCenter);
         if (mtX < mtZ) obj.position.x += (negX <= posX ? -1 : 1) * (mtX + 1e-3);
         else obj.position.z += (negZ <= posZ ? -1 : 1) * (mtZ + 1e-3);
-        obj.updateMatrixWorld(true);
-        mine.setFromObject(obj);
+        mine.copy(this.boundsOf(obj));
         mine.getCenter(mineCenter);
         pushed = true;
       }
@@ -419,6 +440,26 @@ export class Studio {
 
   /** Entry the dragged prop is currently resting on; it must not push back. */
   private supportRoot: THREE.Object3D | null = null;
+  /** World AABB captured when the drag starts; reused instead of re-walking skinned meshes. */
+  private dragBounds: THREE.Box3 | null = null;
+  private dragStart = new THREE.Vector3();
+
+  private captureDragBounds(): void {
+    const target = this.gizmo.object;
+    if (!target) { this.dragBounds = null; return; }
+    target.updateMatrixWorld(true);
+    this.dragBounds = new THREE.Box3().setFromObject(target);
+    this.dragStart.copy(target.position);
+  }
+
+  /** Cached during a drag: only the offset changes, so no per-frame mesh traversal. */
+  private boundsOf(object: THREE.Object3D): THREE.Box3 {
+    object.updateMatrixWorld(true);
+    if (this.dragBounds && object === this.gizmo.object) {
+      return this.dragBounds.clone().translate(object.position.clone().sub(this.dragStart));
+    }
+    return new THREE.Box3().setFromObject(object);
+  }
 
   private applyGizmoAxes(): void {
     const bone = this.selection?.bone;

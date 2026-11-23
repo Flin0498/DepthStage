@@ -27,8 +27,13 @@ const commitHistory = (): void => { history.commit(snapshot()); syncUndo(); };
 const resetHistory = (): void => { history.reset(snapshot()); syncUndo(); };
 
 function restoreProject(text: string): void {
+  // Undo restores scene data only: keep the user's current viewing angle and view mode.
+  const viewMode = studio.cameraRig.view;
+  const directorView = studio.getDirectorView();
   studio.select(null);
   studio.loadProject(parseProject(text));
+  studio.setDirectorView(directorView);
+  if (studio.cameraRig.view !== viewMode) studio.setCameraView(viewMode);
   syncCameraInputs();
   syncTimelineInputs();
   syncViewInputs();
