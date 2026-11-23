@@ -4,6 +4,22 @@ export type CameraView = 'director' | 'shot';
 export const FOCAL_LENGTHS = [35, 50, 85] as const;
 export const SENSOR_HEIGHT_MM = 20.25; // 36mm full-frame width cropped to 16:9.
 
+
+/** Minimal camera prop: dark translucent body plus a lens barrel pointing down -Z. */
+function makeCameraBody(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = '__shotCameraBody';
+  const material = new THREE.MeshBasicMaterial({
+    color: 0x3a3f46, transparent: true, opacity: 0.55, depthWrite: false,
+  });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.3), material);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.22, 18), material);
+  lens.rotation.x = Math.PI / 2;
+  lens.position.z = -0.26;
+  group.add(body, lens);
+  return group;
+}
+
 export function focalLengthToVerticalFov(focalLength: number): number {
   if (!Number.isFinite(focalLength) || focalLength <= 0) throw new RangeError('Invalid focal length');
   return THREE.MathUtils.radToDeg(2 * Math.atan(SENSOR_HEIGHT_MM / (2 * focalLength)));
@@ -18,6 +34,8 @@ export class CinematicCameraRig {
   readonly shotHelper: THREE.CameraHelper;
   /** Proxy camera so the wireframe stops at a readable depth instead of the export far plane (300 m). */
   private readonly helperCamera: THREE.PerspectiveCamera;
+  /** Small translucent camera body sitting at the frustum apex. */
+  readonly shotBody: THREE.Group;
   readonly helper: THREE.Group;
   view: CameraView = 'director';
   focusVisible = true;
@@ -42,6 +60,7 @@ export class CinematicCameraRig {
     this.helperCamera = new THREE.PerspectiveCamera(shotCamera.fov, shotCamera.aspect, 0.15, 2.2);
     this.shotHelper = new THREE.CameraHelper(this.helperCamera);
     this.shotHelper.name = '__shotCameraHelper';
+    this.shotBody = makeCameraBody();
     this.setFocalLength(50);
     this.setFocusDistance(shotCamera.position.distanceTo(target));
   }
@@ -115,6 +134,9 @@ export class CinematicCameraRig {
     this.helperCamera.updateMatrixWorld(true);
     this.shotHelper.visible = this.view === 'director';
     this.shotHelper.update();
+    this.shotBody.position.copy(this.shotCamera.position);
+    this.shotBody.quaternion.copy(this.shotCamera.quaternion);
+    this.shotBody.visible = this.view === 'director';
   }
 
   /** Clone only the shot camera, independent of editor view and viewport aspect. */
@@ -127,6 +149,14 @@ export class CinematicCameraRig {
   }
 
   dispose(): void {
+    this.shotBody.removeFromParent();
+    this.shotBody.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.geometry.dispose();
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of materials) material.dispose();
+      }
+    });
     this.shotHelper.removeFromParent();
     this.shotHelper.geometry.dispose();
     (this.shotHelper.material as THREE.Material).dispose();

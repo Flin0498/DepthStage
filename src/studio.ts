@@ -244,6 +244,7 @@ export class Studio {
     this.shotOrbit.enabled = false;
     this.scene.add(this.cameraRig.helper);
     this.scene.add(this.cameraRig.shotHelper);
+    this.scene.add(this.cameraRig.shotBody);
     this.focusDrag = new FocusPlaneDrag(this.renderer.domElement, this.cameraRig, () => this.orbit, () => this.onChange());
 
     this.gizmo = new TransformControls(this.activeCamera, this.renderer.domElement);
@@ -254,9 +255,12 @@ export class Studio {
     });
     this.gizmo.addEventListener('objectChange', () => {
       const target = this.gizmo.object;
-      // Grabbing any part of the translate gizmo must not lift the object off the floor.
-      if (target && !this.selection?.bone && this.gizmo.mode === 'translate' && target.position.y !== 0) {
-        target.position.y = 0;
+      // Horizontal drags settle onto whatever is under the prop, then get pushed out of
+      // whatever they overlap. Vertical dragging stays disabled on purpose.
+      if (target && !this.selection?.bone && this.gizmo.mode === 'translate' && this.gizmo.dragging) {
+        this.settleOnSupport(target);
+        this.separateFromNeighbours(target);
+        this.settleOnSupport(target);
       }
       this.onChange();
     });
@@ -313,6 +317,98 @@ export class Studio {
     this.applyGizmoAxes();
     this.onChange();
   }
+
+  /** Highest a prop may climb in one drag: table top, counter, stair treads. */
+  private static readonly STEP_UP = 1.2;
+  /** Vertical slack when deciding "this object is under my feet" / "above my head". */
+  private static readonly CONTACT_EPS = 0.03;
+
+  /**
+   * Surface gravity. Probe straight down through the prop's centre and rest its Box3
+   * bottom on the highest upward-facing surface within step reach; nothing below means
+   * the prop falls back to the floor.
+   */
+  private settleOnSupport(obj: THREE.Object3D): void {
+    obj.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(obj);
+    if (box.isEmpty()) return;
+    const center = box.getCenter(new THREE.Vector3());
+    const roots = [...this.entries.values()].map((e) => e.root).filter((r) => r !== obj && r.visible);
+    let support = 0;
+    this.supportRoot = null;
+    if (roots.length) {
+      this.ray.set(new THREE.Vector3(center.x, box.max.y + 2.5, center.z), new THREE.Vector3(0, -1, 0));
+      this.ray.far = 100;
+      const reach = box.min.y + Studio.STEP_UP;
+      for (const hit of this.ray.intersectObjects(roots, true)) {
+        // Only ledges you could stand on count, and not ones far above the prop.
+        if (hit.face && hit.face.normal.y < 0.5) continue;
+        if (hit.point.y > reach) continue;
+        support = hit.point.y;
+        this.supportRoot = this.entryRootOf(hit.object);
+        break;
+      }
+    }
+    const delta = support - box.min.y;
+    if (Math.abs(delta) > 1e-4) obj.position.y += delta;
+  }
+
+  private entryRootOf(object: THREE.Object3D): THREE.Object3D | null {
+    let current: THREE.Object3D | null = object;
+    while (current) {
+      if (current.userData.entryId) return current;
+      current = current.parent;
+    }
+    return null;
+  }
+
+  /**
+   * Minimum-penetration AABB separation on the XZ plane. Objects directly under the feet
+   * (the support) and above the head are ignored; anything else that overlaps horizontally
+   * pushes the prop back to the contact boundary.
+   */
+  private separateFromNeighbours(obj: THREE.Object3D): void {
+    const mine = new THREE.Box3();
+    const theirs = new THREE.Box3();
+    const mineCenter = new THREE.Vector3();
+    const theirCenter = new THREE.Vector3();
+    for (let pass = 0; pass < 3; pass++) {
+      obj.updateMatrixWorld(true);
+      mine.setFromObject(obj);
+      if (mine.isEmpty()) return;
+      mine.getCenter(mineCenter);
+      let pushed = false;
+      for (const e of this.entries.values()) {
+        if (e.root === obj || e.root === this.supportRoot || !e.root.visible) continue;
+        theirs.setFromObject(e.root);
+        if (theirs.isEmpty()) continue;
+        if (theirs.max.y <= mine.min.y + Studio.CONTACT_EPS) continue;
+        if (theirs.min.y >= mine.max.y - Studio.CONTACT_EPS) continue;
+        // Only overlapping pairs count, and the squeeze distance must clear the
+        // obstacle entirely (a prop wider than a thin wall would otherwise stay inside).
+        const overlapX = Math.min(mine.max.x, theirs.max.x) - Math.max(mine.min.x, theirs.min.x);
+        const overlapZ = Math.min(mine.max.z, theirs.max.z) - Math.max(mine.min.z, theirs.min.z);
+        if (overlapX <= 0 || overlapZ <= 0) continue;
+        const negX = mine.max.x - theirs.min.x;
+        const posX = theirs.max.x - mine.min.x;
+        const negZ = mine.max.z - theirs.min.z;
+        const posZ = theirs.max.z - mine.min.z;
+        const mtX = Math.min(negX, posX);
+        const mtZ = Math.min(negZ, posZ);
+        theirs.getCenter(theirCenter);
+        if (mtX < mtZ) obj.position.x += (negX <= posX ? -1 : 1) * (mtX + 1e-3);
+        else obj.position.z += (negZ <= posZ ? -1 : 1) * (mtZ + 1e-3);
+        obj.updateMatrixWorld(true);
+        mine.setFromObject(obj);
+        mine.getCenter(mineCenter);
+        pushed = true;
+      }
+      if (!pushed) return;
+    }
+  }
+
+  /** Entry the dragged prop is currently resting on; it must not push back. */
+  private supportRoot: THREE.Object3D | null = null;
 
   private applyGizmoAxes(): void {
     const bone = this.selection?.bone;
@@ -392,7 +488,7 @@ export class Studio {
   }
 
   private makeOutline(cam: THREE.Camera): EdgeOutlinePass {
-    return new EdgeOutlinePass(this.scene, cam, () => [this.grid, this.gizmo.getHelper(), this.handles, this.cameraRig.helper, this.cameraRig.shotHelper]);
+    return new EdgeOutlinePass(this.scene, cam, () => [this.grid, this.gizmo.getHelper(), this.handles, this.cameraRig.helper, this.cameraRig.shotHelper, this.cameraRig.shotBody]);
   }
 
   async loadMannequin(url: string): Promise<void> {
@@ -802,7 +898,7 @@ export class Studio {
     const cam = this.cameraRig.exportCamera(w / h);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
-    const hidden: THREE.Object3D[] = [this.gizmo.getHelper(), this.handles, this.cameraRig.helper, this.cameraRig.shotHelper];
+    const hidden: THREE.Object3D[] = [this.gizmo.getHelper(), this.handles, this.cameraRig.helper, this.cameraRig.shotHelper, this.cameraRig.shotBody];
     if (pass !== 'beauty' || transparent) hidden.push(this.grid);
     if (transparent) hidden.push(this.ground);
     const vis = hidden.map((o) => o.visible);
