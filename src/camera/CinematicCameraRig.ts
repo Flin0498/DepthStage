@@ -14,6 +14,10 @@ export class CinematicCameraRig {
   readonly directorCamera: THREE.PerspectiveCamera;
   readonly shotViewCamera: THREE.PerspectiveCamera;
   readonly focusPlane: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  /** Frustum wireframe of the export camera, shown only while directing. */
+  readonly shotHelper: THREE.CameraHelper;
+  /** Proxy camera so the wireframe stops at a readable depth instead of the export far plane (300 m). */
+  private readonly helperCamera: THREE.PerspectiveCamera;
   readonly helper: THREE.Group;
   view: CameraView = 'director';
   focusVisible = true;
@@ -35,6 +39,9 @@ export class CinematicCameraRig {
       new THREE.EdgesGeometry(this.focusPlane.geometry), new THREE.LineBasicMaterial({ color: 0x59cfff }),
     ));
     this.helper.add(this.focusPlane);
+    this.helperCamera = new THREE.PerspectiveCamera(shotCamera.fov, shotCamera.aspect, 0.15, 2.2);
+    this.shotHelper = new THREE.CameraHelper(this.helperCamera);
+    this.shotHelper.name = '__shotCameraHelper';
     this.setFocalLength(50);
     this.setFocusDistance(shotCamera.position.distanceTo(target));
   }
@@ -98,6 +105,16 @@ export class CinematicCameraRig {
     // In shot view the plane would cover the image; it is an editor helper only.
     this.helper.visible = this.focusVisible && this.view === 'director';
     this.helper.updateMatrixWorld(true);
+    // The export camera body is only meaningful while directing. Mirror the shot camera
+    // into a short-far proxy so the wireframe stays inside the set.
+    this.helperCamera.position.copy(this.shotCamera.position);
+    this.helperCamera.quaternion.copy(this.shotCamera.quaternion);
+    this.helperCamera.fov = this.shotCamera.fov;
+    this.helperCamera.aspect = this.shotCamera.aspect;
+    this.helperCamera.updateProjectionMatrix();
+    this.helperCamera.updateMatrixWorld(true);
+    this.shotHelper.visible = this.view === 'director';
+    this.shotHelper.update();
   }
 
   /** Clone only the shot camera, independent of editor view and viewport aspect. */
@@ -110,6 +127,9 @@ export class CinematicCameraRig {
   }
 
   dispose(): void {
+    this.shotHelper.removeFromParent();
+    this.shotHelper.geometry.dispose();
+    (this.shotHelper.material as THREE.Material).dispose();
     this.helper.removeFromParent();
     this.helper.traverse((object) => {
       if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {

@@ -85,5 +85,15 @@ npm test         # 35 个上游测试
 - `src/studio.ts` / `src/main.ts` / `index.html`：接入一键视角切换、三档焦距、对焦距离与可见性控制；保留既有模型、选择、物体控制、时间轴、灯光和导出功能。
 - 导出固定使用摄影机机位，所有原有通道均隐藏编辑辅助平面；导演视角的轨道操作不改动摄影机机位。
 - 使用同一锁文件的 Three.js 0.186.1，不初始化旧 stage 的第二套物体控制器；现有 TransformControls、射线拾取和后处理统一切换 `activeCamera`。
-- 新细则将旧物体交互职责划给 A。本分支保留 `src/stage/` 及其 26 项回归，不改变 A 的默认场景清理、物体约束与灯光工作。
-- 验证与接口说明：`src/camera/README.md`。`npm test` 现包括 57 项 Vitest 和 26 项 stage 回归；浏览器验证使用 `npm run verify:member-b`。
+- 验证与接口说明：`src/camera/README.md`。`npm test` 为 57 项 Vitest；浏览器验证使用 `npm run verify:member-b`。
+
+## 2026-11-23 交互与体验补充
+
+- **点哪聚焦哪**：视口内右键单击（含触控板双指轻点，屏蔽浏览器右键菜单）对场景做射线拾取，
+  按摄影机光轴把聚焦距离移到命中点；导演视角与机位视角都可用。右键拖拽仍是平移，不会被误判成聚焦。
+- **轴向锁定**：平移模式隐藏 Y 轴，并在 `objectChange` 中把 `position.y` 钳回 0（含 XY/YZ 平面把手）；
+  旋转模式隐藏 X/Z 轴，只保留竖直 Y 轴。骨骼编辑不受此限制。
+- **第二台相机可视化**：导演视角显示摄影机机位的 `CameraHelper` 视锥线框，切到机位视角自动隐藏，
+  且不进入任何导出通道。
+- **清理**：删除未被 import 的 `src/stage/` 死代码及其 26 项测试；`npm test` 回到单一 Vitest。
+- **中文化**：界面文案统一为简体中文（`src/i18n.ts`、`index.html`、默认场景物件名），`lang` 改为 `zh-CN`。

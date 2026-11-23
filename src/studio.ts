@@ -243,6 +243,7 @@ export class Studio {
     this.directorOrbit.update();
     this.shotOrbit.enabled = false;
     this.scene.add(this.cameraRig.helper);
+    this.scene.add(this.cameraRig.shotHelper);
     this.focusDrag = new FocusPlaneDrag(this.renderer.domElement, this.cameraRig, () => this.orbit, () => this.onChange());
 
     this.gizmo = new TransformControls(this.activeCamera, this.renderer.domElement);
@@ -251,7 +252,15 @@ export class Studio {
       this.orbit.enabled = !(e as unknown as { value: boolean }).value;
       if (!(e as unknown as { value: boolean }).value) this.onChange();
     });
-    this.gizmo.addEventListener('objectChange', () => this.onChange());
+    this.gizmo.addEventListener('objectChange', () => {
+      const target = this.gizmo.object;
+      // Grabbing any part of the translate gizmo must not lift the object off the floor.
+      if (target && !this.selection?.bone && this.gizmo.mode === 'translate' && target.position.y !== 0) {
+        target.position.y = 0;
+      }
+      this.onChange();
+    });
+    this.applyGizmoAxes();
     this.scene.add(this.gizmo.getHelper());
 
     this.composer = new EffectComposer(this.renderer);
@@ -265,6 +274,7 @@ export class Studio {
     this.composer.addPass(new OutputPass());
 
     this.bindPicking();
+    this.bindFocusPicking();
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
     this.renderer.setAnimationLoop(() => this.tick());
@@ -297,8 +307,92 @@ export class Studio {
     this.onChange();
   }
 
+  /** Editor gizmo: translate is locked to the floor plane, rotate to the vertical axis. */
+  setGizmoMode(mode: 'translate' | 'rotate' | 'scale'): void {
+    this.gizmo.setMode(mode);
+    this.applyGizmoAxes();
+    this.onChange();
+  }
+
+  private applyGizmoAxes(): void {
+    const bone = this.selection?.bone;
+    const rotate = this.gizmo.mode === 'rotate';
+    const translate = this.gizmo.mode === 'translate';
+    this.gizmo.showX = !!bone || !rotate;
+    this.gizmo.showZ = !!bone || !rotate;
+    this.gizmo.showY = !!bone || !translate;
+    const screenHandle = this.gizmo as unknown as { showE?: boolean };
+    if (typeof screenHandle.showE === 'boolean') screenHandle.showE = false;
+  }
+
+  /**
+   * Right-click focus: raycast the scene under the cursor and move the focus plane to
+   * that surface, measured along the export camera's axis. Works from either view.
+   */
+  focusAtScreen(clientX: number, clientY: number): boolean {
+    const el = this.renderer.domElement;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    this.cameraRig.updateHelpers();
+    const cam = this.activeCamera;
+    cam.updateWorldMatrix(true, false);
+    const ndc = new THREE.Vector2(
+      ((clientX - r.left) / r.width) * 2 - 1,
+      -((clientY - r.top) / r.height) * 2 + 1,
+    );
+    this.ray.setFromCamera(ndc, cam);
+    const roots = [...this.entries.values()].map((e) => e.root).filter((o) => o.visible);
+    if (!roots.length) return false;
+    const hit = this.ray.intersectObjects(roots, true)[0];
+    if (!hit) return false;
+    const shot = this.camera;
+    const forward = shot.getWorldDirection(new THREE.Vector3());
+    const offset = hit.point.clone().sub(shot.getWorldPosition(new THREE.Vector3()));
+    const axial = Math.abs(offset.dot(forward));
+    const distance = axial > 1e-3 ? axial : offset.length();
+    this.cameraRig.setFocusDistance(distance);
+    this.onChange();
+    return true;
+  }
+
+  private bindFocusPicking(): void {
+    const el = this.renderer.domElement;
+    let down: { x: number; y: number } | null = null;
+    let dragged = false;
+    let lastDownAt = 0;
+    let lastAt = 0;
+    const tryFocus = (ev: { clientX: number; clientY: number }): void => {
+      const now = performance.now();
+      if (now - lastAt < 250) return;
+      lastAt = now;
+      this.focusAtScreen(ev.clientX, ev.clientY);
+    };
+    el.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 2) return;
+      down = { x: ev.clientX, y: ev.clientY };
+      dragged = false;
+      lastDownAt = performance.now();
+    });
+    el.addEventListener('pointermove', (ev) => {
+      if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 4) dragged = true;
+    });
+    el.addEventListener('pointerup', (ev) => {
+      if (ev.button !== 2 || !down || dragged) return;
+      tryFocus(ev);
+    });
+    // The browser menu must never appear over the viewport. A contextmenu that arrives
+    // while the right button is held (macOS) is skipped here and handled on pointerup;
+    // the branch below covers trackpads that only emit contextmenu (two-finger tap).
+    el.addEventListener('contextmenu', (ev) => {
+      ev.preventDefault();
+      if (dragged) return;
+      if (performance.now() - lastDownAt < 150) return;
+      tryFocus(ev);
+    });
+  }
+
   private makeOutline(cam: THREE.Camera): EdgeOutlinePass {
-    return new EdgeOutlinePass(this.scene, cam, () => [this.grid, this.gizmo.getHelper(), this.handles, this.cameraRig.helper]);
+    return new EdgeOutlinePass(this.scene, cam, () => [this.grid, this.gizmo.getHelper(), this.handles, this.cameraRig.helper, this.cameraRig.shotHelper]);
   }
 
   async loadMannequin(url: string): Promise<void> {
@@ -509,6 +603,7 @@ export class Studio {
       if (target) this.gizmo.attach(target);
       if (sel.bone) this.gizmo.setMode('rotate');
       this.gizmo.setSpace(sel.bone ? 'local' : 'world');
+      this.applyGizmoAxes();
     }
     this.rebuildHandles();
     this.onSelect(sel);
@@ -707,7 +802,7 @@ export class Studio {
     const cam = this.cameraRig.exportCamera(w / h);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
-    const hidden: THREE.Object3D[] = [this.gizmo.getHelper(), this.handles, this.cameraRig.helper];
+    const hidden: THREE.Object3D[] = [this.gizmo.getHelper(), this.handles, this.cameraRig.helper, this.cameraRig.shotHelper];
     if (pass !== 'beauty' || transparent) hidden.push(this.grid);
     if (transparent) hidden.push(this.ground);
     const vis = hidden.map((o) => o.visible);

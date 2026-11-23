@@ -29,8 +29,8 @@ function syncCameraInputs(): void {
   $<HTMLInputElement>('#cameraFocusVisible').checked = rig.focusVisible;
   $('#gate').hidden = !isShot;
   $('#cameraHint').textContent = isShot
-    ? '摄影机机位：所见为导出构图；切回导演视角可拖拽对焦平面。'
-    : '导演视角：自由观察；Alt + 左键拖拽蓝色对焦平面。导出始终使用摄影机机位。';
+    ? '摄影机机位：所见为导出构图；右键单击可点哪聚焦哪，切回导演视角可拖拽对焦平面。'
+    : '导演视角：自由观察；右键单击物体可点哪聚焦哪，Alt + 左键拖拽蓝色对焦平面。导出始终使用摄影机机位。';
 }
 $('#cameraView').onclick = () => {
   studio.setCameraView(studio.cameraRig.view === 'director' ? 'shot' : 'director');
@@ -151,7 +151,7 @@ $<HTMLSelectElement>('#addSelect').onchange = (ev) => {
   studio.select({ entry: e });
 };
 const setGizmoMode = (m: 'translate' | 'rotate' | 'scale') => {
-  studio.gizmo.setMode(m);
+  studio.setGizmoMode(m);
   $$('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
 };
 $$('#modeSeg button').forEach((b) => (b.onclick = () => setGizmoMode(b.dataset.mode as never)));
@@ -451,10 +451,10 @@ function buildDemo(): void {
   const add = (type: ObjectType, name: string, pos: number[], rotY = 0, scale?: number[]): Entry =>
     studio.addObject(type, { name, position: pos, quaternion: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY).toArray(), scale: scale ?? [1, 1, 1] });
   add('plane', '地台', [0, 0, -1], 0, [3, 1, 2]);
-  add('wall', '背牆', [0, 0, -4], 0, [2.5, 1.2, 1]);
-  add('wall', '側牆', [-5, 0, -1], Math.PI / 2, [1.5, 1.2, 1]);
-  add('stairs', '樓梯', [3.4, 0, -2.2], -Math.PI / 2);
-  add('box', '櫃台', [-2.4, 0, -1.5], 0, [2.2, 1.05, 0.7]);
+  add('wall', '背墙', [0, 0, -4], 0, [2.5, 1.2, 1]);
+  add('wall', '侧墙', [-5, 0, -1], Math.PI / 2, [1.5, 1.2, 1]);
+  add('stairs', '楼梯', [3.4, 0, -2.2], -Math.PI / 2);
+  add('box', '柜台', [-2.4, 0, -1.5], 0, [2.2, 1.05, 0.7]);
   add('table', '桌子', [2, 0, 1.4]);
   add('chair', '椅子', [2, 0, 2.15], Math.PI);
   add('cylinder', '柱子', [-3.6, 0, -3.2], 0, [0.6, 3.2, 0.6]);
