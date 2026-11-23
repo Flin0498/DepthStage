@@ -238,9 +238,13 @@ export class Studio {
     this.shotOrbit.update();
     this.cameraRig = new CinematicCameraRig(this.camera, this.shotOrbit.target);
     this.directorOrbit = new OrbitControls(this.cameraRig.directorCamera, this.renderer.domElement);
-    this.directorOrbit.target.copy(this.shotOrbit.target);
+    // Opening angle: high oblique from the front, framing the whole set with the export
+    // camera and its frustum inside the lower part of the picture.
+    this.cameraRig.directorCamera.position.set(-1.0, 5.4, 12.2);
+    this.directorOrbit.target.set(0.3, 0.5, 1.0);
     this.directorOrbit.enableDamping = true;
     this.directorOrbit.update();
+    this.cameraRig.updateHelpers();
     this.shotOrbit.enabled = false;
     this.scene.add(this.cameraRig.helper);
     this.scene.add(this.cameraRig.shotHelper);
