@@ -267,12 +267,12 @@ export class Studio {
     });
     this.gizmo.addEventListener('objectChange', () => {
       const target = this.gizmo.object;
-      // Horizontal drags settle onto whatever is under the prop, then get pushed out of
-      // whatever they overlap. Vertical dragging stays disabled on purpose.
       if (target && !this.selection?.bone && this.gizmo.mode === 'translate' && this.gizmo.dragging) {
-        this.settleOnSupport(target);
-        this.separateFromNeighbours(target);
-        this.settleOnSupport(target);
+        const axis = this.gizmo.axis ?? '';
+        // X/Z (and the XZ plane) are pure horizontal: never touch Y, so edges of stairs
+        // and counters cannot make the prop flicker between levels.
+        // Any drag that includes Y stops the prop on the surface it runs into.
+        if (axis.includes('Y')) this.clampToSupport(target);
       }
       this.onChange();
     });
@@ -345,104 +345,50 @@ export class Studio {
     this.onChange();
   }
 
-  /** Highest a prop may climb in one drag: table top, counter, stair treads. */
-  private static readonly STEP_UP = 1.2;
-  /** Vertical slack when deciding "this object is under my feet" / "above my head". */
-  private static readonly CONTACT_EPS = 0.03;
-
   /**
-   * Surface gravity. Probe straight down through the prop's centre and rest its Box3
-   * bottom on the highest upward-facing surface within step reach; nothing below means
-   * the prop falls back to the floor.
+   * Drop-stop for Y drags: sample the foot (centre + four bottom corners) and find the
+   * highest surface under the prop that was already below it before this frame. If the
+   * prop has sunk into that surface, push it back up so it rests exactly on top.
+   * Pulling up is never limited.
    */
-  private settleOnSupport(obj: THREE.Object3D): void {
+  private clampToSupport(obj: THREE.Object3D): void {
     const box = this.boundsOf(obj);
     if (box.isEmpty()) return;
-    const center = box.getCenter(new THREE.Vector3());
+    const previousBottom = this.dragBottom;
     const roots = [...this.entries.values()].map((e) => e.root).filter((r) => r !== obj && r.visible);
     let support = 0;
-    this.supportRoot = null;
     if (roots.length) {
-      // Probe from 1.2 m above the prop's feet: enough to see table tops and counters,
-      // short enough to keep the ray near the object.
-      this.ray.set(new THREE.Vector3(center.x, box.min.y + 1.25, center.z), new THREE.Vector3(0, -1, 0));
-      this.ray.far = 100;
-      const reach = box.min.y + Studio.STEP_UP;
-      for (const hit of this.ray.intersectObjects(roots, true)) {
-        // Only ledges you could stand on count, and not ones far above the prop.
-        if (hit.face && hit.face.normal.y < 0.5) continue;
-        if (hit.point.y > reach) continue;
-        support = hit.point.y;
-        this.supportRoot = this.entryRootOf(hit.object);
-        break;
+      const from = previousBottom + 0.6;
+      const limit = previousBottom + 0.02;
+      const samples: Array<[number, number]> = [
+        [(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2],
+        [box.min.x, box.min.z], [box.min.x, box.max.z],
+        [box.max.x, box.min.z], [box.max.x, box.max.z],
+      ];
+      for (const [x, z] of samples) {
+        this.ray.set(new THREE.Vector3(x, from, z), new THREE.Vector3(0, -1, 0));
+        this.ray.far = from + 100;
+        for (const hit of this.ray.intersectObjects(roots, true)) {
+          // Hits arrive top-down; accept the first face that was not above the prop.
+          if (hit.point.y > limit) continue;
+          if (hit.point.y > support) support = hit.point.y;
+          break;
+        }
       }
     }
-    const delta = support - box.min.y;
-    if (Math.abs(delta) > 1e-4) obj.position.y += delta;
-  }
-
-  private entryRootOf(object: THREE.Object3D): THREE.Object3D | null {
-    let current: THREE.Object3D | null = object;
-    while (current) {
-      if (current.userData.entryId) return current;
-      current = current.parent;
-    }
-    return null;
-  }
-
-  /**
-   * Minimum-penetration AABB separation on the XZ plane. Objects directly under the feet
-   * (the support) and above the head are ignored; anything else that overlaps horizontally
-   * pushes the prop back to the contact boundary.
-   */
-  private separateFromNeighbours(obj: THREE.Object3D): void {
-    const mine = new THREE.Box3();
-    const theirs = new THREE.Box3();
-    const mineCenter = new THREE.Vector3();
-    const theirCenter = new THREE.Vector3();
-    for (let pass = 0; pass < 3; pass++) {
-      mine.copy(this.boundsOf(obj));
-      if (mine.isEmpty()) return;
-      mine.getCenter(mineCenter);
-      let pushed = false;
-      for (const e of this.entries.values()) {
-        if (e.root === obj || e.root === this.supportRoot || !e.root.visible) continue;
-        theirs.setFromObject(e.root);
-        if (theirs.isEmpty()) continue;
-        // Standing on or above an obstacle: never push it sideways. 3 cm absorbs float error.
-        if (mine.min.y >= theirs.max.y - Studio.CONTACT_EPS) continue;
-        if (theirs.min.y >= mine.max.y - Studio.CONTACT_EPS) continue;
-        // Resting on furniture: only clearly taller obstacles (walls) may block, otherwise a
-        // prop placed next to a seated character gets shoved off the table every frame.
-        const onFurniture = this.supportRoot !== null && mine.min.y > 0.05;
-        if (onFurniture && theirs.max.y < mine.max.y + 0.3) continue;
-        // Only overlapping pairs count, and the squeeze distance must clear the
-        // obstacle entirely (a prop wider than a thin wall would otherwise stay inside).
-        const overlapX = Math.min(mine.max.x, theirs.max.x) - Math.max(mine.min.x, theirs.min.x);
-        const overlapZ = Math.min(mine.max.z, theirs.max.z) - Math.max(mine.min.z, theirs.min.z);
-        if (overlapX <= 0 || overlapZ <= 0) continue;
-        const negX = mine.max.x - theirs.min.x;
-        const posX = theirs.max.x - mine.min.x;
-        const negZ = mine.max.z - theirs.min.z;
-        const posZ = theirs.max.z - mine.min.z;
-        const mtX = Math.min(negX, posX);
-        const mtZ = Math.min(negZ, posZ);
-        theirs.getCenter(theirCenter);
-        if (mtX < mtZ) obj.position.x += (negX <= posX ? -1 : 1) * (mtX + 1e-3);
-        else obj.position.z += (negZ <= posZ ? -1 : 1) * (mtZ + 1e-3);
-        mine.copy(this.boundsOf(obj));
-        mine.getCenter(mineCenter);
-        pushed = true;
-      }
-      if (!pushed) return;
+    if (box.min.y < support - 1e-4) {
+      obj.position.y += support - box.min.y;
+      this.dragBottom = support;
+    } else {
+      this.dragBottom = box.min.y;
     }
   }
 
-  /** Entry the dragged prop is currently resting on; it must not push back. */
-  private supportRoot: THREE.Object3D | null = null;
   /** World AABB captured when the drag starts; reused instead of re-walking skinned meshes. */
   private dragBounds: THREE.Box3 | null = null;
   private dragStart = new THREE.Vector3();
+  /** Lowest point of the prop at the previous frame; Y-drag stop uses it as the ceiling. */
+  private dragBottom = 0;
 
   private captureDragBounds(): void {
     const target = this.gizmo.object;
@@ -450,6 +396,7 @@ export class Studio {
     target.updateMatrixWorld(true);
     this.dragBounds = new THREE.Box3().setFromObject(target);
     this.dragStart.copy(target.position);
+    this.dragBottom = this.dragBounds.min.y;
   }
 
   /** Cached during a drag: only the offset changes, so no per-frame mesh traversal. */
@@ -464,10 +411,9 @@ export class Studio {
   private applyGizmoAxes(): void {
     const bone = this.selection?.bone;
     const rotate = this.gizmo.mode === 'rotate';
-    const translate = this.gizmo.mode === 'translate';
     this.gizmo.showX = !!bone || !rotate;
     this.gizmo.showZ = !!bone || !rotate;
-    this.gizmo.showY = !!bone || !translate;
+    this.gizmo.showY = true;
     const screenHandle = this.gizmo as unknown as { showE?: boolean };
     if (typeof screenHandle.showE === 'boolean') screenHandle.showE = false;
   }
