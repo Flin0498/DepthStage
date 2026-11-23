@@ -108,3 +108,18 @@ npm test         # 35 个上游测试
 - **摄影机实体**：视锥顶点处加了一个半透明深灰机身 + 镜头筒（0.55 不透明度，不写深度），
   与视锥同显同隐，不进入任何导出通道。
 - **提示语底衬**：`#cameraHint` 改为 `rgba(20,22,26,.62)` 圆角底衬，浅色墙体上也能读。
+
+## 2026-11-23 第三批：撤销（Undo）
+
+- **实现**：`src/history.ts` 维护一个有上限的字符串栈，每个条目就是一份
+  `serializeProject(studio.toProject())` 快照；撤销 = 弹栈 + `studio.loadProject(parseProject(...))`，
+  不依赖任何 diff 逻辑。
+- **UI**：工具栏「打开 JSON」右侧新增「撤销」，无可撤销记录时 `disabled`（样式已有 `opacity:.45`）；
+  不放重做，避免误触。
+- **快捷键**：Cmd/Ctrl + Z；焦点在 `input / textarea / select / contenteditable` 内时不拦截，
+  保留浏览器自带的文本撤销。
+- **记录时机**：TransformControls `dragging-changed=false`（松手一次，不是每帧）、新增/复制/删除、
+  姿势预设、动作片段/速度、属性面板位置/旋转/缩放/名称的 `change`。
+- **上限**：25 条（可撤销 24 步）；相同快照不重复入栈。
+- **边界**：新项目、打开 JSON、示例场景都会重置基线；撤销不清空 `cameraRig.view`，
+  导演/机位视角保持原样。加载/撤销后统一刷新大纲、属性、时间轴与相机控件。

@@ -166,6 +166,8 @@ export class Studio {
   get activeCamera(): THREE.PerspectiveCamera { return this.cameraRig.activeCamera; }
   readonly gizmo: TransformControls;
   readonly timeline = new Timeline();
+  /** Fired once when a gizmo drag finishes, after the final transform is applied. */
+  onGizmoDrop: () => void = () => {};
   readonly entries = new Map<string, Entry>();
   settings: ProjectSettings = { ...DEFAULT_SETTINGS };
   selection: Selection = null;
@@ -254,8 +256,12 @@ export class Studio {
     this.gizmo = new TransformControls(this.activeCamera, this.renderer.domElement);
     this.gizmo.setSize(0.8);
     this.gizmo.addEventListener('dragging-changed', (e) => {
-      this.orbit.enabled = !(e as unknown as { value: boolean }).value;
-      if (!(e as unknown as { value: boolean }).value) this.onChange();
+      const dragging = (e as unknown as { value: boolean }).value;
+      this.orbit.enabled = !dragging;
+      if (!dragging) {
+        this.onChange();
+        this.onGizmoDrop();
+      }
     });
     this.gizmo.addEventListener('objectChange', () => {
       const target = this.gizmo.object;
