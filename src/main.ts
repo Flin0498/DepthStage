@@ -21,10 +21,14 @@ let busyAbort: AbortController | null = null;
 // Snapshots are whole project JSON documents; 25 entries is a few hundred KB at most.
 const history = new History(25);
 const undoButton = $<HTMLButtonElement>('#btnUndo');
+const redoButton = $<HTMLButtonElement>('#btnRedo');
 const snapshot = (): string => serializeProject(studio.toProject('undo'));
-const syncUndo = (): void => { undoButton.disabled = !history.canUndo; };
-const commitHistory = (): void => { history.commit(snapshot()); syncUndo(); };
-const resetHistory = (): void => { history.reset(snapshot()); syncUndo(); };
+const syncHistory = (): void => {
+  undoButton.disabled = !history.canUndo;
+  redoButton.disabled = !history.canRedo;
+};
+const commitHistory = (): void => { history.commit(snapshot()); syncHistory(); };
+const resetHistory = (): void => { history.reset(snapshot()); syncHistory(); };
 
 function restoreProject(text: string): void {
   // Undo restores scene data only: keep the user's current viewing angle and view mode.
@@ -43,29 +47,55 @@ function restoreProject(text: string): void {
   studio.applyTime(studio.time);
 }
 
-const undo = (): void => {
-  const text = history.undo();
-  if (text === null) { syncUndo(); return; }
+function applyHistory(text: string, label: 'undo' | 'redo'): void {
   try {
     restoreProject(text);
   } catch (error) {
-    console.warn('undo failed', error);
+    console.warn(`${label} failed`, error);
   }
-  syncUndo();
+  syncHistory();
+}
+
+const undo = (): void => {
+  const text = history.undo();
+  if (text === null) { syncHistory(); return; }
+  applyHistory(text, 'undo');
+};
+
+const redo = (): void => {
+  const text = history.redo();
+  if (text === null) { syncHistory(); return; }
+  applyHistory(text, 'redo');
 };
 
 undoButton.onclick = () => undo();
+redoButton.onclick = () => redo();
 studio.onGizmoDrop = () => commitHistory();
 window.addEventListener('keydown', (event) => {
-  if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
-  if (event.key.toLowerCase() !== 'z') return;
+  if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
   const target = event.target as HTMLElement | null;
   const tag = target?.tagName;
-  // Never hijack the browser's own undo while the caret is in a field.
+  // Never hijack the browser's own text undo/redo while the caret is in a field.
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
-  if (!history.canUndo) return;
-  event.preventDefault();
-  undo();
+  const key = event.key.toLowerCase();
+  if (key === 'z') {
+    if (event.shiftKey) {
+      if (!history.canRedo) return;
+      event.preventDefault();
+      redo();
+    } else {
+      if (!history.canUndo) return;
+      event.preventDefault();
+      undo();
+    }
+    return;
+  }
+  // Windows-style redo.
+  if (key === 'y' && event.ctrlKey && !event.metaKey) {
+    if (!history.canRedo) return;
+    event.preventDefault();
+    redo();
+  }
 });
 
 // Member B: independent director/shot views, full-frame 16:9 lenses, focus helper.

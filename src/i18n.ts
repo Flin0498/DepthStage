@@ -9,7 +9,7 @@ const D: Record<string, [string, string]> = {
   plane: ['地板', 'Floor'], stairs: ['楼梯', 'Stairs'], wall: ['墙', 'Wall'], table: ['桌子', 'Table'], chair: ['椅子', 'Chair'],
   move: ['移动 (W)', 'Move (W)'], rotate: ['旋转 (E)', 'Rotate (E)'], scale: ['缩放 (R)', 'Scale (R)'],
   poseMode: ['姿势模式', 'Pose mode'],
-  newProject: ['新项目', 'New'], save: ['保存 JSON', 'Save JSON'], load: ['打开 JSON', 'Open JSON'], undo: ['撤销', 'Undo'], demo: ['示例场景', 'Examples'],
+  newProject: ['新项目', 'New'], save: ['保存 JSON', 'Save JSON'], load: ['打开 JSON', 'Open JSON'], undo: ['撤销', 'Undo'], redo: ['重做', 'Redo'], demo: ['示例场景', 'Examples'],
   exLobby: ['大厅走位（内置）', 'Lobby blocking (built-in)'], exSidestep: ['闪身步', 'Sidestep dodge'],
   outliner: ['场景物件', 'Outliner'],
   props: ['属性', 'Properties'], export: ['导出', 'Export'], ai: ['AI 生成', 'AI Generate'], view: ['显示', 'View'],

@@ -148,3 +148,14 @@ npm test         # 35 个上游测试
   物体抬回表面；向上拖动不受限制；无支撑时以 0 为保底。
 - **移除**：水平 AABB 推挤（`separateFromNeighbours`）与 XZ 自动吸附（`settleOnSupport`），
   避免自动吸附与防穿模互相拉扯。
+
+## 2026-11-23 第九批：重做（Redo）
+
+- `History` 改为撤销栈 + 重做栈双结构，两者都受 25 条上限约束；
+  `commit` 新快照时清空重做栈，`undo` 把当前快照推入重做栈，`redo` 反向弹出。
+- 工具栏「撤销」右侧新增「重做」，无记录时置灰；界面保持简体。
+- 快捷键：Cmd/Ctrl+Z 撤销、Shift+Cmd/Ctrl+Z 重做、Windows 的 Ctrl+Y 重做；
+  焦点在 `input / textarea / select / contenteditable` 内时不拦截。
+- 重做与撤销共用 `restoreProject`，同样保留当前导演视角与视口模式。
+- `tests/history.test.ts` 扩展到 10 项，覆盖重做往返、新操作清空重做、
+  重复提交不清空重做、重做上限与重置。

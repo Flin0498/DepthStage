@@ -5,7 +5,9 @@ describe('History', () => {
   it('cannot undo before the baseline and after a reset', () => {
     const history = new History(5);
     expect(history.canUndo).toBe(false);
+    expect(history.canRedo).toBe(false);
     expect(history.undo()).toBeNull();
+    expect(history.redo()).toBeNull();
 
     history.reset('a');
     expect(history.canUndo).toBe(false);
@@ -23,6 +25,49 @@ describe('History', () => {
     expect(history.undo()).toBe('a');
     expect(history.undo()).toBeNull();
     expect(history.canUndo).toBe(false);
+  });
+
+  it('redo walks forward through the undone states', () => {
+    const history = new History(5);
+    history.reset('a');
+    history.commit('b');
+    history.commit('c');
+
+    expect(history.undo()).toBe('b');
+    expect(history.canRedo).toBe(true);
+    expect(history.redo()).toBe('c');
+    expect(history.canRedo).toBe(false);
+    expect(history.redo()).toBeNull();
+
+    expect(history.undo()).toBe('b');
+    expect(history.undo()).toBe('a');
+    expect(history.redo()).toBe('b');
+    expect(history.redo()).toBe('c');
+  });
+
+  it('clears the redo branch on a new commit', () => {
+    const history = new History(5);
+    history.reset('a');
+    history.commit('b');
+    history.undo();
+    expect(history.canRedo).toBe(true);
+
+    history.commit('d');
+    expect(history.canRedo).toBe(false);
+    expect(history.redo()).toBeNull();
+    expect(history.undo()).toBe('a');
+  });
+
+  it('keeps redo when a commit duplicates the current state', () => {
+    const history = new History(5);
+    history.reset('a');
+    history.commit('b');
+    history.undo();
+    expect(history.canRedo).toBe(true);
+
+    history.commit('a');
+    expect(history.canRedo).toBe(true);
+    expect(history.redo()).toBe('b');
   });
 
   it('ignores a commit identical to the current state', () => {
@@ -47,13 +92,28 @@ describe('History', () => {
     expect(history.undo()).toBeNull();
   });
 
-  it('starts a fresh baseline on reset', () => {
+  it('bounds the redo stack with the same limit', () => {
+    const history = new History(3);
+    history.reset('s0');
+    for (let i = 1; i <= 6; i++) history.commit(`s${i}`);
+    while (history.canUndo) history.undo();
+
+    expect(history.redoSize).toBe(2);
+    expect(history.redo()).toBe('s5');
+    expect(history.redo()).toBe('s6');
+    expect(history.redo()).toBeNull();
+  });
+
+  it('starts a fresh baseline on reset and drops redo', () => {
     const history = new History(5);
     history.reset('a');
     history.commit('b');
-    history.reset('c');
+    history.undo();
+    expect(history.canRedo).toBe(true);
 
+    history.reset('c');
     expect(history.canUndo).toBe(false);
+    expect(history.canRedo).toBe(false);
     expect(history.size).toBe(1);
   });
 
