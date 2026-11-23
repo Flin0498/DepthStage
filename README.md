@@ -39,6 +39,8 @@ npm run build    # tsc --noEmit + vite build
 npm test         # 35 个单元测试（上游自带）
 ```
 
+Member B 功能分支现已接入独立双机位、35/50/85mm 三档焦距及可拖拽对焦平面，接口与操作见 [`src/camera/README.md`](src/camera/README.md)。顶部按钮切换导演/机位，导演视角中按 Alt + 左键拖动蓝色对焦平面；导出始终取摄影机机位。`npm test` 在本分支执行 57 项 Vitest 与 26 项原 stage 回归；启动开发服务器后可运行 `npm run verify:member-b` 做浏览器联调验证。
+
 `node_modules/` 与 `dist/` 不提交。
 
 ## 代码基线

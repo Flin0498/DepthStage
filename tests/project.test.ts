@@ -56,3 +56,32 @@ describe('edge map', () => {
     expect(e[(3 * w + 6) * 4]).toBe(0);
   });
 });
+
+
+describe('seated pose snapshots', () => {
+  const withHips: ProjectData = {
+    format: 'greybox-previs-studio',
+    version: 1,
+    name: 'sit',
+    objects: [{
+      id: 'fig1', type: 'mannequin', name: '路人',
+      position: [2, 0, 2.15], quaternion: [0, 1, 0, 0], scale: [1, 1, 1],
+      clip: null, pose: { LeftArm: [0.1, 0, 0, 0.995] }, hips: [0, 0.46, 0],
+    }],
+    camera: { position: [4, 2, 7], target: [0, 1, 0], fov: 40 },
+    timeline: { duration: 4, fps: 24, tracks: [] },
+    settings: { ...DEFAULT_SETTINGS },
+  };
+
+  it('round-trips the Hips offset so a seated mannequin stays seated', () => {
+    const parsed = parseProject(serializeProject(withHips));
+    expect(parsed.objects[0].hips).toEqual([0, 0.46, 0]);
+    expect(parsed.objects[0].position).toEqual([2, 0, 2.15]);
+  });
+
+  it('rejects a malformed Hips offset', () => {
+    const raw = JSON.parse(serializeProject(withHips));
+    raw.objects[0].hips = [0, 0.46];
+    expect(() => parseProject(JSON.stringify(raw))).toThrow(ProjectError);
+  });
+});

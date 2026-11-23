@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-Hant-TW">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Greybox Previs Studio · 白模預演工作室</title>
+  <title>Greybox Previs Studio · 白模预演工作室</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='2' y='5' width='8' height='9' fill='%23bbb'/><circle cx='12' cy='4' r='3' fill='%23ddd'/></svg>" />
 </head>
 <body>
@@ -41,7 +41,18 @@
         </select>
         <button id="btnSave" data-i18n="save"></button>
         <button id="btnLoad" data-i18n="load"></button>
+        <button id="btnUndo" data-i18n="undo" disabled></button>
+        <button id="btnRedo" data-i18n="redo" disabled></button>
         <input type="file" id="fileLoad" accept=".json,application/json" hidden />
+      </div>
+      <div class="group" id="cameraPanel">
+        <button id="cameraView" type="button" aria-pressed="false">导演视角 → 机位视角</button>
+        <label>机位焦距 <select id="cameraLens" aria-label="机位焦距">
+          <option value="" disabled>自定义 / 动画</option>
+          <option value="35">35 mm</option><option value="50" selected>50 mm</option><option value="85">85 mm</option>
+        </select></label>
+        <label>对焦距离 <input id="cameraFocus" aria-label="对焦距离" type="number" min="0.1" max="285" step="0.1" value="5" /> m</label>
+        <label><input id="cameraFocusVisible" type="checkbox" checked /> 对焦平面</label>
       </div>
       <div class="spacer"></div>
       <div class="group seg" id="langSeg"><button data-lang="zh">中文</button><button data-lang="en">EN</button></div>
@@ -56,6 +67,7 @@
     <main id="viewport">
       <div id="gate"></div>
       <div id="hint" data-i18n="hint"></div>
+      <div id="cameraHint">导演视角：自由观察；右键单击物体可「点哪聚焦哪」，Alt + 左键拖拽蓝色对焦平面。导出始终使用摄影机机位。</div>
       <div id="busy" hidden><span id="busyText"></span> <button id="busyCancel" data-i18n="cancel"></button></div>
     </main>
 

@@ -12,7 +12,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "proxy": "node server/proxy.mjs"
+    "test:camera": "vitest run tests/camera-rig.test.ts tests/focus-drag.test.ts",
+    "verify:member-b": "node scripts/verify-member-b.mjs",
+    "proxy": "node server/proxy.mjs",
+    "verify:history": "node scripts/verify-history.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",

@@ -6,6 +6,7 @@ import { EASINGS, type Easing } from './timeline';
 import { SHOT_PRESETS, shotKeys, type ShotPreset } from './shots';
 import { POSE_NAMES } from './poses';
 import { parseProject, serializeProject, type ObjectType } from './project';
+import { History } from './history';
 import { blobToDataUrl, download, exportSequenceZip, exportVideo, renderPass, videoSupport, type PassName } from './exporters';
 import { PROVIDERS, getProvider, runJob, type GenRequest } from './providers';
 
@@ -16,6 +17,126 @@ const studio = new Studio($('#viewport'));
 let lastVideo: Blob | null = null;
 let busyAbort: AbortController | null = null;
 
+// ------------------------------------------------------------------ undo
+// Snapshots are whole project JSON documents; 25 entries is a few hundred KB at most.
+const history = new History(25);
+const undoButton = $<HTMLButtonElement>('#btnUndo');
+const redoButton = $<HTMLButtonElement>('#btnRedo');
+const snapshot = (): string => serializeProject(studio.toProject('undo'));
+const syncHistory = (): void => {
+  undoButton.disabled = !history.canUndo;
+  redoButton.disabled = !history.canRedo;
+};
+const commitHistory = (): void => { history.commit(snapshot()); syncHistory(); };
+const resetHistory = (): void => { history.reset(snapshot()); syncHistory(); };
+
+function restoreProject(text: string): void {
+  // Undo restores scene data only: keep the user's current viewing angle and view mode.
+  const viewMode = studio.cameraRig.view;
+  const directorView = studio.getDirectorView();
+  const shotView = studio.getShotView();
+  studio.select(null);
+  studio.loadProject(parseProject(text));
+  // Timeline keys write the camera too, so re-apply time first and restore the live
+  // camera poses afterwards. Only scene data is undone.
+  studio.applyTime(studio.time);
+  studio.setShotView(shotView);
+  studio.setDirectorView(directorView);
+  if (studio.cameraRig.view !== viewMode) studio.setCameraView(viewMode);
+  syncCameraInputs();
+  syncTimelineInputs();
+  syncViewInputs();
+  refreshOutliner();
+  refreshProps();
+  drawTimeline();
+}
+
+function applyHistory(text: string, label: 'undo' | 'redo'): void {
+  try {
+    restoreProject(text);
+  } catch (error) {
+    console.warn(`${label} failed`, error);
+  }
+  syncHistory();
+}
+
+const undo = (): void => {
+  const text = history.undo();
+  if (text === null) { syncHistory(); return; }
+  applyHistory(text, 'undo');
+};
+
+const redo = (): void => {
+  const text = history.redo();
+  if (text === null) { syncHistory(); return; }
+  applyHistory(text, 'redo');
+};
+
+undoButton.onclick = () => undo();
+redoButton.onclick = () => redo();
+studio.onGizmoDrop = () => commitHistory();
+window.addEventListener('keydown', (event) => {
+  if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+  const target = event.target as HTMLElement | null;
+  const tag = target?.tagName;
+  // Never hijack the browser's own text undo/redo while the caret is in a field.
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+  const key = event.key.toLowerCase();
+  if (key === 'z') {
+    if (event.shiftKey) {
+      if (!history.canRedo) return;
+      event.preventDefault();
+      redo();
+    } else {
+      if (!history.canUndo) return;
+      event.preventDefault();
+      undo();
+    }
+    return;
+  }
+  // Windows-style redo.
+  if (key === 'y' && event.ctrlKey && !event.metaKey) {
+    if (!history.canRedo) return;
+    event.preventDefault();
+    redo();
+  }
+});
+
+// Member B: independent director/shot views, full-frame 16:9 lenses, focus helper.
+function syncCameraInputs(): void {
+  const rig = studio.cameraRig;
+  const isShot = rig.view === 'shot';
+  $('#cameraView').textContent = isShot ? '机位视角 → 导演视角' : '导演视角 → 机位视角';
+  $('#cameraView').setAttribute('aria-pressed', String(isShot));
+  const lens = $<HTMLSelectElement>('#cameraLens');
+  const focal = rig.focalLength;
+  lens.value = [35, 50, 85].find((n) => Math.abs(n - focal) < 0.01)?.toString() ?? '';
+  $<HTMLInputElement>('#cameraFocus').value = rig.focusDistance.toFixed(2);
+  $<HTMLInputElement>('#cameraFocusVisible').checked = rig.focusVisible;
+  $('#gate').hidden = !isShot;
+  $('#cameraHint').textContent = isShot
+    ? '摄影机机位：所见为导出构图；右键单击可点哪聚焦哪，切回导演视角可拖拽对焦平面。'
+    : '导演视角：自由观察；右键单击物体可点哪聚焦哪，Alt + 左键拖拽蓝色对焦平面。导出始终使用摄影机机位。';
+}
+$('#cameraView').onclick = () => {
+  studio.setCameraView(studio.cameraRig.view === 'director' ? 'shot' : 'director');
+  syncCameraInputs();
+};
+$<HTMLSelectElement>('#cameraLens').onchange = (event) => {
+  studio.setFocalLength(Number((event.target as HTMLSelectElement).value));
+  syncCameraInputs();
+};
+$<HTMLInputElement>('#cameraFocus').onchange = (event) => {
+  const distance = Number((event.target as HTMLInputElement).value);
+  if (Number.isFinite(distance)) studio.setFocusDistance(distance);
+  syncCameraInputs();
+};
+$<HTMLInputElement>('#cameraFocusVisible').onchange = (event) => {
+  studio.cameraRig.focusVisible = (event.target as HTMLInputElement).checked;
+  studio.cameraRig.updateHelpers();
+};
+syncCameraInputs();
+
 // ----------------------------------------------------------------- helpers
 const exportSize = () => ({ w: Math.min(4096, Math.max(64, +$<HTMLInputElement>('#exW').value)), h: Math.min(4096, Math.max(64, +$<HTMLInputElement>('#exH').value)) });
 const ease = () => $<HTMLSelectElement>('#tlEase').value as Easing;
@@ -25,8 +146,9 @@ function updateGate(): void {
   const { w, h } = exportSize();
   const a = w / h;
   studio.aspect = a;
+  studio.cameraRig.setViewport(Math.max(1, vp.clientWidth) / Math.max(1, vp.clientHeight), a);
   const W = vp.clientWidth, H = vp.clientHeight;
-  // camera FOV is defined for the export frame; Studio.withDisplayFov keeps that frame inside the viewport
+  // The rig's preview projection keeps the export film frame inside the viewport.
   let gh = H, gw = H * a;
   if (gw > W) { gw = W; gh = W / a; }
   Object.assign($('#gate').style, { width: `${gw}px`, height: `${gh}px`, left: `${(W - gw) / 2}px`, top: `${(H - gh) / 2}px` });
@@ -90,18 +212,40 @@ function refreshProps(): void {
   }
 }
 $<HTMLInputElement>('#pName').oninput = (ev) => { const e = studio.selection?.entry; if (e) { e.name = (ev.target as HTMLInputElement).value; e.root.name = e.name; refreshOutliner(); } };
+$<HTMLInputElement>('#pName').onchange = () => commitHistory();
 const applyVec = () => {
   const e = studio.selection?.entry; if (!e) return;
   const p = vecInputs('#pPos').map((x) => +x.value), r = vecInputs('#pRot').map((x) => THREE.MathUtils.degToRad(+x.value)), s = vecInputs('#pScale').map((x) => +x.value || 1);
   e.root.position.fromArray(p); e.root.rotation.set(r[0], r[1], r[2]); e.root.scale.fromArray(s);
 };
-[...vecInputs('#pPos'), ...vecInputs('#pRot'), ...vecInputs('#pScale')].forEach((el) => (el.oninput = applyVec));
-$<HTMLSelectElement>('#pClip').onchange = (ev) => { const e = studio.selection?.entry; if (e) studio.setClip(e, (ev.target as HTMLSelectElement).value || null); };
+[...vecInputs('#pPos'), ...vecInputs('#pRot'), ...vecInputs('#pScale')].forEach((el) => {
+  el.oninput = applyVec;
+  el.onchange = () => { applyVec(); commitHistory(); };
+});
+$<HTMLSelectElement>('#pClip').onchange = (ev) => { const e = studio.selection?.entry; if (e) { studio.setClip(e, (ev.target as HTMLSelectElement).value || null); commitHistory(); } };
 $<HTMLInputElement>('#pSpeed').oninput = (ev) => { const e = studio.selection?.entry; if (e) { e.clipSpeed = +(ev.target as HTMLInputElement).value || 0; studio.applyTime(studio.time); } };
+$<HTMLInputElement>('#pSpeed').onchange = () => commitHistory();
 $('#poseBtns').innerHTML = POSE_NAMES.map((p) => `<button data-pose="${p}">${p}</button>`).join('');
-$$('#poseBtns button').forEach((b) => (b.onclick = () => { const e = studio.selection?.entry; if (e) { studio.applyPose(e, b.dataset.pose as never); refreshProps(); } }));
-$('#btnDup').onclick = () => { const e = studio.selection?.entry; if (e) { const d = studio.duplicate(e.id); if (d) studio.select({ entry: d }); } };
-$('#btnDel').onclick = () => { const e = studio.selection?.entry; if (e) studio.removeEntry(e.id); };
+$$('#poseBtns button').forEach((b) => (b.onclick = () => {
+  const e = studio.selection?.entry;
+  if (!e) return;
+  studio.applyPose(e, b.dataset.pose as never);
+  refreshProps();
+  commitHistory();
+}));
+$('#btnDup').onclick = () => {
+  const e = studio.selection?.entry;
+  if (!e) return;
+  const d = studio.duplicate(e.id);
+  if (d) studio.select({ entry: d });
+  commitHistory();
+};
+$('#btnDel').onclick = () => {
+  const e = studio.selection?.entry;
+  if (!e) return;
+  studio.removeEntry(e.id);
+  commitHistory();
+};
 
 // ------------------------------------------------------------------ toolbar
 $<HTMLSelectElement>('#addSelect').onchange = (ev) => {
@@ -113,9 +257,10 @@ $<HTMLSelectElement>('#addSelect').onchange = (ev) => {
   const e = studio.addObject(type, { name: `${t(type)} ${studio.entries.size + 1}`, position: [Math.round(target.x * 2) / 2, 0, Math.round(target.z * 2) / 2] });
   if (type === 'mannequin') studio.applyPose(e, 'stand');
   studio.select({ entry: e });
+  commitHistory();
 };
 const setGizmoMode = (m: 'translate' | 'rotate' | 'scale') => {
-  studio.gizmo.setMode(m);
+  studio.setGizmoMode(m);
   $$('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
 };
 $$('#modeSeg button').forEach((b) => (b.onclick = () => setGizmoMode(b.dataset.mode as never)));
@@ -126,7 +271,12 @@ $<HTMLInputElement>('#poseMode').onchange = (ev) => {
   if (on && e?.clip) studio.setClip(e, null);
   if (on) setGizmoMode('rotate');
 };
-$('#btnNew').onclick = () => { if (confirm('Clear scene?')) { studio.clearScene(); studio.applyTime(0); } };
+$('#btnNew').onclick = () => {
+  if (!confirm('Clear scene?')) return;
+  studio.clearScene();
+  studio.applyTime(0);
+  resetHistory();
+};
 async function loadExample(id: string): Promise<void> {
   if (id === 'lobby') return buildDemo();
   const res = await fetch(`${import.meta.env.BASE_URL}examples/${encodeURIComponent(id)}.json`);
@@ -150,8 +300,10 @@ $<HTMLInputElement>('#fileLoad').onchange = async (ev) => {
 function loadProjectText(text: string): void {
   const p = parseProject(text);
   studio.loadProject(p);
+  syncCameraInputs();
   syncTimelineInputs();
   syncViewInputs();
+  resetHistory();
 }
 $$('#langSeg button').forEach((b) => (b.onclick = () => { setLang(b.dataset.lang as never); refreshLang(); }));
 function refreshLang(): void {
@@ -395,7 +547,7 @@ let changeQueued = false;
 studio.onChange = () => {
   if (changeQueued) return;
   changeQueued = true;
-  requestAnimationFrame(() => { changeQueued = false; refreshOutliner(); refreshProps(); drawTimeline(); });
+  requestAnimationFrame(() => { changeQueued = false; refreshOutliner(); refreshProps(); drawTimeline(); syncCameraInputs(); });
 };
 studio.onSelect = () => { refreshOutliner(); refreshProps(); drawTimeline(); };
 let lastTimeDraw = 0;
@@ -414,10 +566,10 @@ function buildDemo(): void {
   const add = (type: ObjectType, name: string, pos: number[], rotY = 0, scale?: number[]): Entry =>
     studio.addObject(type, { name, position: pos, quaternion: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY).toArray(), scale: scale ?? [1, 1, 1] });
   add('plane', '地台', [0, 0, -1], 0, [3, 1, 2]);
-  add('wall', '背牆', [0, 0, -4], 0, [2.5, 1.2, 1]);
-  add('wall', '側牆', [-5, 0, -1], Math.PI / 2, [1.5, 1.2, 1]);
-  add('stairs', '樓梯', [3.4, 0, -2.2], -Math.PI / 2);
-  add('box', '櫃台', [-2.4, 0, -1.5], 0, [2.2, 1.05, 0.7]);
+  add('wall', '背墙', [0, 0, -4], 0, [2.5, 1.2, 1]);
+  add('wall', '侧墙', [-5, 0, -1], Math.PI / 2, [1.5, 1.2, 1]);
+  add('stairs', '楼梯', [3.4, 0, -2.2], -Math.PI / 2);
+  add('box', '柜台', [-2.4, 0, -1.5], 0, [2.2, 1.05, 0.7]);
   add('table', '桌子', [2, 0, 1.4]);
   add('chair', '椅子', [2, 0, 2.15], Math.PI);
   add('cylinder', '柱子', [-3.6, 0, -3.2], 0, [0.6, 3.2, 0.6]);
@@ -438,6 +590,7 @@ function buildDemo(): void {
   studio.timeline.key('camera.fov', 'vec', 4, [34], 'easeInOut');
   syncTimelineInputs();
   studio.applyTime(0);
+  resetHistory();
 }
 
 // ---------------------------------------------------------------------- boot
