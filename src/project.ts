@@ -27,6 +27,13 @@ export interface CameraData {
   fov: number;
 }
 
+/** A named camera shot in the multi-shot sequence (Member C). */
+export interface ShotData {
+  id: string;
+  name: string;
+  camera: CameraData;
+}
+
 export interface ProjectSettings {
   outline: boolean;
   ao: boolean;
@@ -41,6 +48,12 @@ export interface ProjectData {
   name: string;
   objects: SceneObjectData[];
   camera: CameraData;
+
+  /** Multi-shot sequence. Optional for backward compatibility(Member C). */
+  shots?: ShotData[];
+  /** ID of the currently active shot(Member C). */
+  activeShotId?: string;
+
   timeline: { duration: number; fps: number; tracks: Track[] };
   settings: ProjectSettings;
 }
@@ -86,6 +99,25 @@ export function parseProject(text: string): ProjectData {
   if (!cam || !isNumArray(cam.position, 3) || !isNumArray(cam.target, 3) || typeof cam.fov !== 'number') {
     throw new ProjectError('bad camera');
   }
+
+  // Optional multi-shot sequence (Member C)
+  let shots: ShotData[] | undefined;
+  if (Array.isArray(raw.shots)) {
+    shots = [];
+    const shotIds = new Set<string>();
+    for (const s of raw.shots) {
+      if (typeof s.id !== 'string' || !s.id) throw new ProjectError('shot without id');
+      if (shotIds.has(s.id)) throw new ProjectError(`duplicate shot id ${s.id}`);
+      shotIds.add(s.id);
+      if (typeof s.name !== 'string') throw new ProjectError(`shot ${s.id} missing name`);
+      const sc = s.camera;
+      if (!sc || !isNumArray(sc.position, 3) || !isNumArray(sc.target, 3) || typeof sc.fov !== 'number') {
+        throw new ProjectError(`bad camera on shot ${s.id}`);
+      }
+      shots.push({ id: s.id, name: s.name, camera: sc });
+    }
+  }
+
   const tl = raw.timeline;
   if (!tl || typeof tl.duration !== 'number' || typeof tl.fps !== 'number' || !Array.isArray(tl.tracks)) {
     throw new ProjectError('bad timeline');
@@ -102,6 +134,8 @@ export function parseProject(text: string): ProjectData {
     name: typeof raw.name === 'string' ? raw.name : 'untitled',
     objects: raw.objects,
     camera: cam,
+    shots,                                           // member C 新增
+    activeShotId: typeof raw.activeShotId === 'string' ? raw.activeShotId : undefined,  // member C 新增
     timeline: tl,
     settings: { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) },
   };
