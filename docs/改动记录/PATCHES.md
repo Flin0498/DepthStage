@@ -39,7 +39,7 @@
 
 - 文件：`index.html`、`src/style.css`
 - 改动：
-  - 给"姿勢模式"开关的 `<label>` 加 `id="poseModeRow"`，给骨骼读数行 `<p>` 加 `id="boneRow"`。
+  - 给"姿势模式"开关的 `<label>` 加 `id="poseModeRow"`，给骨骼读数行 `<p>` 加 `id="boneRow"`。
   - `style.css` 末尾隐藏 `#poseModeRow, #boneRow`。
   - `#poseBtns`（10 个一键姿势）与 `#pClip`（动作片段）**保留**。
 - 为什么：隐藏的是"进入骨骼编辑模式 + 当前骨骼读数"，保留的是"一键换姿势"。

@@ -1,108 +1,108 @@
 > 本文件为上游 [greybox-previs-studio](https://github.com/stevenke1981/greybox-previs-studio) README 的保留副本（MIT）。配图与本文同目录。
 
-# Greybox Previs Studio · 白模預演工作室
+# Greybox Previs Studio · 白模预演工作室
 
-用 **three.js** 在瀏覽器裡搭白模場景、擺人偶姿勢、打關鍵影格運鏡，匯出靜態圖、ControlNet 用的深度/法線/邊緣圖、序列圖和影片，再把這些素材送到圖片/影片生成模型（xAI Grok Imagine、Runway、Luma、Kling、Replicate、fal.ai），變成寫實影片。
+用 **three.js** 在浏览器里搭白模场景、摆人偶姿势、打关键帧运镜，导出静态图、ControlNet 用的深度/法线/边缘图、序列图和影片，再把这些素材送到图片/影片生成模型（xAI Grok Imagine、Runway、Luma、Kling、Replicate、fal.ai），变成写实影片。
 
-**線上試用：** https://stevenke1981.github.io/greybox-previs-studio/
+**在线试用：** https://stevenke1981.github.io/greybox-previs-studio/
 
 ![UI](screenshot-ui.png)
 
-| 白模 (beauty) | 深度 (depth) | 邊緣 (edge) |
+| 白模 (beauty) | 深度 (depth) | 边缘 (edge) |
 |---|---|---|
 | ![](still-beauty.png) | ![](still-depth.png) | ![](still-edge.png) |
 
-| 姿勢模式 Pose mode | AI 生成面板 AI panel |
+| 姿势模式 Pose mode | AI 生成面板 AI panel |
 |---|---|
 | ![](screenshot-pose.png) | ![](screenshot-ai.png) |
 
 [English below](#english)
 
-## 範例：閃身步（Sidestep dodge）
+## 示例：闪身步（Sidestep dodge）
 
-![閃身步](sidestep.gif)
+![闪身步](sidestep.gif)
 
-[在線上開啟範例](https://stevenke1981.github.io/greybox-previs-studio/?example=sidestep)，或從工具列的「範例場景」選單選「閃身步」。
+[在线打开示例](https://stevenke1981.github.io/greybox-previs-studio/?example=sidestep)，或从工具栏的「示例场景」菜单选「闪身步」。
 
-攻擊者衝刺、出直拳。主角原本壓低重心、舉手護架，在最後一刻往右側閃：先小幅下沉預備，左腳推地，右腳斜向跨出（約 6 格），軀幹側傾、頭部離開拳線，左腳跟步，最後轉 45° 回到護架；攻擊者則撲空衝過頭。鏡頭一開始是 3/4 中遠景，閃身時快速推近，接著用時間重映射做 0.45 倍慢動作重播（高角度俯視），最後停格。
+攻击者冲刺、出直拳。主角原本压低重心、举手护架，在最后一刻往右侧闪：先小幅下沉预备，左脚推地，右脚斜向跨出（约 6 格），躯干侧倾、头部离开拳线，左脚跟步，最后转 45° 回到护架；攻击者则扑空冲过头。镜头一开始是 3/4 中远景，闪身时快速推近，接着用时间重映射做 0.45 倍慢动作重播（高角度俯视），最后停格。
 
-整段都用 App 自己的時間軸製作：腳步用新的兩節骨 IK 釘在地板上（著地時腳踝每格最多滑動約 1.4 cm），慢動作重播用 `Timeline.retimeCopy`。要重新產生可執行 `node scripts/author-sidestep.mjs`（編舞在 `scripts/sidestep-choreo.js`），要輸出影片可執行 `node scripts/export-sidestep.mjs`。
+整段都用 App 自己的时间轴制作：脚步用新的两节骨 IK 钉在地板上（着地时脚踝每格最多滑动约 1.4 cm），慢动作重播用 `Timeline.retimeCopy`。要重新产生可执行 `node scripts/author-sidestep.mjs`（编舞在 `scripts/sidestep-choreo.js`），要输出影片可执行 `node scripts/export-sidestep.mjs`。
 
 ![contact sheet](sidestep-contact.png)
 
 ## 功能
 
-- **場景**：灰白黏土材質的骨架人偶（three.js 範例的 Xbot，Mixamo 骨架），方塊、圓柱、球、圓錐、地板、牆、樓梯、桌、椅；格線地面、柔和光源與陰影；螢幕空間輪廓線，另有可選的環境光遮蔽 (GTAO)。
-- **擺姿勢**：開「姿勢模式」後點人偶身上的藍點選骨骼，用旋轉把手調整。內建 10 種姿勢預設（站、A/T pose、走、跑、坐、蹲、指、歡呼、思考），也能播放模型內建的 idle / walk / run 等動作片段，速度可調。
-- **時間軸**：物件位置/旋轉/縮放、骨骼旋轉、攝影機（位置/目標/FOV）都能打關鍵影格，可拖曳時間軸預覽、播放，有 5 種緩動。運鏡預設：推近、橫移、環繞、升降、固定。
-- **專案**：存成 JSON、讀回 JSON（有格式驗證）。
-- **匯出**
-  - PNG 靜態圖：自訂解析度（最大 4096），可透明背景。
-  - 深度圖、法線圖、類 Canny 邊緣圖，可直接當 ControlNet 的引導圖。
-  - 序列圖 ZIP（可多個通道同時輸出，附 ffmpeg 指令）。
-  - 影片：**WebM (VP9)**，瀏覽器支援 H.264 時也能輸出 **MP4**。用 WebCodecs 逐格算圖，時間戳固定，所以輸出跟電腦快慢無關。沒有 WebCodecs 的瀏覽器會改用 MediaRecorder 即時錄製。不需要 ffmpeg.wasm。
-- **AI 生成**：選服務、輸入提示詞與強度，把目前畫面（白模/深度/邊緣）、最後匯出的影片或網址送出，之後自動輪詢，完成後在面板中預覽、下載。
+- **场景**：灰白黏土材质的骨架人偶（three.js 示例的 Xbot，Mixamo 骨架），方块、圆柱、球、圆锥、地板、墙、楼梯、桌、椅；格线地面、柔和光源与阴影；屏幕空间轮廓线，另有可选的环境光遮蔽 (GTAO)。
+- **摆姿势**：开「姿势模式」后点人偶身上的蓝点选骨骼，用旋转把手调整。内置 10 种姿势预设（站、A/T pose、走、跑、坐、蹲、指、欢呼、思考），也能播放模型内置的 idle / walk / run 等动作片段，速度可调。
+- **时间轴**：物件位置/旋转/缩放、骨骼旋转、摄影机（位置/目标/FOV）都能打关键帧，可拖拽时间轴预览、播放，有 5 种缓动。运镜预设：推近、横移、环绕、升降、固定。
+- **项目**：存成 JSON、读回 JSON（有格式验证）。
+- **导出**
+  - PNG 静态图：自定义分辨率（最大 4096），可透明背景。
+  - 深度图、法线图、类 Canny 边缘图，可直接当 ControlNet 的引导图。
+  - 序列图 ZIP（可多个通道同时输出，附 ffmpeg 指令）。
+  - 影片：**WebM (VP9)**，浏览器支持 H.264 时也能输出 **MP4**。用 WebCodecs 逐格算图，时间戳固定，所以输出跟电脑快慢无关。没有 WebCodecs 的浏览器会改用 MediaRecorder 实时录制。不需要 ffmpeg.wasm。
+- **AI 生成**：选服务、输入提示词与强度，把目前画面（白模/深度/边缘）、最后导出的影片或网址送出，之后自动轮询，完成后在面板中预览、下载。
 
-## 快速開始
+## 快速开始
 
 ```bash
 npm i
 npm run dev          # http://localhost:5173
 npm test             # vitest
-npm run build        # 型別檢查 + 打包到 dist/
+npm run build        # 类型检查 + 打包到 dist/
 ```
 
-操作：左鍵選取、右鍵平移、滾輪縮放；W/E/R 切換移動/旋轉/縮放，空白鍵播放，K 對選取物件打關鍵影格，Delete 刪除。視窗中的白框就是匯出畫面的範圍。
+操作：左键选取、右键平移、滚轮缩放；W/E/R 切换移动/旋转/缩放，空白键播放，K 对选取物件打关键帧，Delete 删除。窗口中的白框就是导出画面的范围。
 
-## AI 服務設定
+## AI 服务设定
 
-| 服務 | 狀態 | 支援 | 輸入 | 文件 |
+| 服务 | 状态 | 支持 | 输入 | 文件 |
 |---|---|---|---|---|
-| xAI Grok Imagine | 已實作 | 圖片（generations / edits）、影片（image-to-video） | data URL 或網址 | [Images](https://docs.x.ai/developers/rest-api-reference/inference/images) · [Videos](https://docs.x.ai/developers/rest-api-reference/inference/videos) |
-| Replicate | 已實作（通用） | 任何模型：`owner/name` 或版本 hash | data URL 或網址 | [HTTP API](https://replicate.com/docs/reference/http) |
-| fal.ai | 已實作（通用，queue API） | 任何模型 ID | data URL 或網址 | [Queue](https://docs.fal.ai/model-apis/model-endpoints/queue) |
-| Runway | 已實作 | Gen-4 image_to_video、gen4_aleph video_to_video | data URL 或網址 | [API](https://docs.dev.runwayml.com/api/) |
-| Luma Dream Machine | 已實作 | Ray 2 影片、Photon 圖片 | **只接受公開網址** | [Video](https://docs.lumalabs.ai/docs/video-generation) |
-| Kling AI | 已實作 | image2video（v1 task API）、API key 或 AK/SK JWT | data URL（自動轉 base64）或網址 | [Kling API](https://app.klingai.com/global/dev/document-api) |
+| xAI Grok Imagine | 已实现 | 图片（generations / edits）、影片（image-to-video） | data URL 或网址 | [Images](https://docs.x.ai/developers/rest-api-reference/inference/images) · [Videos](https://docs.x.ai/developers/rest-api-reference/inference/videos) |
+| Replicate | 已实现（通用） | 任何模型：`owner/name` 或版本 hash | data URL 或网址 | [HTTP API](https://replicate.com/docs/reference/http) |
+| fal.ai | 已实现（通用，queue API） | 任何模型 ID | data URL 或网址 | [Queue](https://docs.fal.ai/model-apis/model-endpoints/queue) |
+| Runway | 已实现 | Gen-4 image_to_video、gen4_aleph video_to_video | data URL 或网址 | [API](https://docs.dev.runwayml.com/api/) |
+| Luma Dream Machine | 已实现 | Ray 2 影片、Photon 图片 | **只接受公开网址** | [Video](https://docs.lumalabs.ai/docs/video-generation) |
+| Kling AI | 已实现 | image2video（v1 task API）、API key 或 AK/SK JWT | data URL（自动转 base64）或网址 | [Kling API](https://app.klingai.com/global/dev/document-api) |
 
-> 這些 adapter 都是照官方文件寫的，用模擬回應做了單元測試，**還沒有用真的 API 金鑰實際呼叫過**。各家模型參數變動很快，可以用「額外 JSON 參數」補欄位或覆寫預設值（Replicate/fal 可用 `"$image"`、`"$video"` 代表輸入素材）。
+> 这些 adapter 都是照官方文件写的，用模拟回应做了单元测试，**还没有用真的 API 密钥实际调用过**。各家模型参数变动很快，可以用「额外 JSON 参数」补字段或覆盖默认值（Replicate/fal 可用 `"$image"`、`"$video"` 代表输入素材）。
 
-**金鑰安全**：金鑰預設只放在記憶體；勾選「記住」才會存進 localStorage（共用電腦不要勾）。repo 的 `.gitignore` 已排除 `.env`。
+**密钥安全**：密钥默认只放在内存；勾选「记住」才会存进 localStorage（共用电脑不要勾）。repo 的 `.gitignore` 已排除 `.env`。
 
-### CORS 與本機 Proxy
+### CORS 与本机 Proxy
 
-多數服務不允許瀏覽器直接呼叫，會被 CORS 擋下。這時改用附的零依賴 Node proxy，金鑰放在伺服器端的 `.env`，不會進到瀏覽器：
+多数服务不允许浏览器直接调用，会被 CORS 挡下。这时改用附的零依赖 Node proxy，密钥放在服务器端的 `.env`，不会进到浏览器：
 
 ```bash
-cp .env.example .env    # 填入要用的金鑰
+cp .env.example .env    # 填入要用的密钥
 npm run proxy           # http://127.0.0.1:8787
 ```
 
-然後在 AI 面板把「連線方式」切成「本機 Proxy」。Proxy 只轉送到各服務白名單內的主機，並只允許 `PROXY_ALLOWED_ORIGINS` 列出的網頁來源。線上 demo (GitHub Pages) 也能連你本機的 proxy。
+然后在 AI 面板把「连接方式」切成「本机 Proxy」。Proxy 只转送到各服务白名单内的主机，并只允许 `PROXY_ALLOWED_ORIGINS` 列出的网页来源。在线 demo (GitHub Pages) 也能连你本机的 proxy。
 
-## 專案結構
+## 项目结构
 
 ```
-src/studio.ts        three.js 場景、人偶、選取、時間軸套用、匯出算圖
-src/timeline.ts      純函式關鍵影格/緩動/slerp（有單元測試）
-src/shots.ts         運鏡預設      src/poses.ts   姿勢預設（以世界方向描述，跟骨架軸向無關）
-src/exporters.ts     PNG / ZIP / WebM / MP4      src/edges.ts   邊緣圖
-src/edgePass.ts      螢幕空間輪廓線
-src/providers/       各家 AI adapter + 共用 runner（送出 → 輪詢 → 取得結果）
-server/proxy.mjs     選用的 CORS proxy
-scripts/verify.mjs   Playwright 無頭瀏覽器驗證（算圖、匯出檔案）
+src/studio.ts        three.js 场景、人偶、选取、时间轴套用、导出算图
+src/timeline.ts      纯函数关键帧/缓动/slerp（有单元测试）
+src/shots.ts         运镜预设      src/poses.ts   姿势预设（以世界方向描述，跟骨架轴向无关）
+src/exporters.ts     PNG / ZIP / WebM / MP4      src/edges.ts   边缘图
+src/edgePass.ts      屏幕空间轮廓线
+src/providers/       各家 AI adapter + 共用 runner（送出 → 轮询 → 取得结果）
+server/proxy.mjs     选用的 CORS proxy
+scripts/verify.mjs   Playwright 无头浏览器验证（算图、导出文件）
 ```
 
 ## 限制
 
-- 人偶模型只有一種體型（Xbot），還沒有手指骨骼控制和關節角度限制。IK 目前只開放給程式 API（`solveLimb`），UI 還不能直接拖曳手腳。
-- 姿勢模式中，有套用動作片段的人偶會先切回手動姿勢。
-- Luma 只接受公開圖片網址，需要先把匯出的圖上傳到別處。
-- AI adapter 尚未用真實金鑰測試。
+- 人偶模型只有一种体型（Xbot），还没有手指骨骼控制和关节角度限制。IK 目前只开放给程序 API（`solveLimb`），UI 还不能直接拖拽手脚。
+- 姿势模式中，有套用动作片段的人偶会先切回手动姿势。
+- Luma 只接受公开图片网址，需要先把导出的图上传到别处。
+- AI adapter 尚未用真实密钥测试。
 
-## 授權
+## 授权
 
-MIT © 2026 Ke Sheng Da。`public/models/Xbot.glb` 取自 three.js（MIT），原始角色由 Adobe Mixamo 製作，詳見 [public/models/README.md](public/models/README.md)。
+MIT © 2026 Ke Sheng Da。`public/models/Xbot.glb` 取自 three.js（MIT），原始角色由 Adobe Mixamo 制作，详见 [public/models/README.md](public/models/README.md)。
 
 ---
 
@@ -120,7 +120,7 @@ MIT © 2026 Ke Sheng Da。`public/models/Xbot.glb` 取自 three.js（MIT），�
 - Export: PNG (custom size, optional transparent background), depth / normal / Canny-like edge passes, PNG sequence ZIP, **deterministic** WebM (VP9) and MP4 (H.264 when supported) via WebCodecs with fixed per-frame timestamps; MediaRecorder fallback. No ffmpeg.wasm needed.
 - AI panel with a provider adapter interface: xAI Grok Imagine (image + video), Replicate (generic), fal.ai (generic queue), Runway Gen-4 (image→video, video→video), Luma Dream Machine (Ray 2 / Photon), Kling (image2video). Submit → poll → preview/download.
 
-### Example: sidestep dodge (閃身步)
+### Example: sidestep dodge (闪身步)
 [Open it live](https://stevenke1981.github.io/greybox-previs-studio/?example=sidestep) or pick it from the Examples menu. An attacker charges in with a straight punch. The defender, in a low guard, dips, pushes off the left foot, steps diagonally out with the right foot (~6 frames), leans the torso and slips the head off-line, brings the trail foot after, and settles in guard turned 45° to the line while the attacker overshoots. The camera pushes in during the dodge, then a 0.45× slow-motion replay (time remap) runs from a high angle before ending on a hold. Everything is authored with the app's own keyframes, using the new two-bone IK (planted ankles slide at most ~1.4 cm per frame) and `Timeline.retimeCopy`. Regenerate it with `node scripts/author-sidestep.mjs` and render it with `node scripts/export-sidestep.mjs`.
 
 ### Quickstart

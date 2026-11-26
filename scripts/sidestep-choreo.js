@@ -1,4 +1,4 @@
-// 閃身步 (sidestep dodge) choreography. Runs INSIDE the app page (window.__studio) and authors keyframes
+// 闪身步 (sidestep dodge) choreography. Runs INSIDE the app page (window.__studio) and authors keyframes
 // with the app's own timeline: object transforms, bone rotations (via IK + aim), camera, and a slow-mo replay.
 // Used by scripts/author-sidestep.mjs; the result is public/examples/sidestep.json.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -13,13 +13,13 @@ async function authorSidestep() {
 
   // ------------------------------------------------------------ set: small dojo
   const add = (type, name, pos, yaw = 0, scale = [1, 1, 1]) => S.addObject(type, { name, position: pos, quaternion: yawQ(yaw), scale });
-  add('plane', '道場地板', [0, 0, -1], 0, [3.2, 1, 2.6]);
-  add('plane', '比賽墊', [0.3, 0.012, -1.2], 0, [1.4, 1, 1.4]);
+  add('plane', '道场地板', [0, 0, -1], 0, [3.2, 1, 2.6]);
+  add('plane', '比赛垫', [0.3, 0.012, -1.2], 0, [1.4, 1, 1.4]);
   for (const [x, z] of [[-5.2, -6.0], [5.2, -6.0], [-5.2, 3.6], [6.4, 0.4]]) add('cylinder', '柱子', [x, 0, z], 0, [0.55, 3.4, 0.55]);
-  add('wall', '後牆', [0, 0, -6.2], 0, [2.4, 1.3, 1]);
-  add('box', '長椅', [-4.6, 0, -1.2], Math.PI / 2, [2.2, 0.42, 0.45]);
+  add('wall', '后墙', [0, 0, -6.2], 0, [2.4, 1.3, 1]);
+  add('box', '长椅', [-4.6, 0, -1.2], Math.PI / 2, [2.2, 0.42, 0.45]);
   const P = S.addObject('mannequin', { name: '主角', position: [0, 0, 0] });
-  const A = S.addObject('mannequin', { name: '攻擊者', position: [0, 0, -4.2] });
+  const A = S.addObject('mannequin', { name: '攻击者', position: [0, 0, -4.2] });
 
   // ------------------------------------------------------------ helpers
   const fwd = (yaw) => [Math.sin(yaw), 0, Math.cos(yaw)];
@@ -119,7 +119,7 @@ async function authorSidestep() {
   const pFootR = footPath(R0, [[2.38, 2.52, R1, 0.09, 'io']]);
   const P_q = (t) => ({ c: pC(t), yaw: pYaw(t), drop: pDrop(t), spine: pSpine(t), head: pHead(t), footL: pFootL(t), footR: pFootR(t), ...guardArms });
 
-  // ------------------------------------------------------------ attacker 攻擊者 (faces +Z, its left = +X)
+  // ------------------------------------------------------------ attacker 攻击者 (faces +Z, its left = +X)
   const AX = 0.08;
   const aL = (z) => [AX + 0.12, ANKLE, z], aR = (z) => [AX - 0.12, ANKLE, z];
   const aFootL = footPath(aL(-4.0), [[1.25, 1.5, aL(-2.95), 0.12], [1.72, 1.94, aL(-1.8), 0.13], [2.14, 2.42, aL(-0.75), 0.1, 'out'], [2.84, 3.1, [AX + 0.2, ANKLE, 1.05], 0.1], [3.5, 3.75, [AX + 0.28, ANKLE, 1.2], 0.04]]);

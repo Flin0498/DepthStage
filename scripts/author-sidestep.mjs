@@ -15,7 +15,7 @@ try {
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
   const info = await page.evaluate(`${choreo}; authorSidestep()`);
   console.log(info);
-  const json = await page.evaluate(() => window.__studio.project().replace('"name": "test"', '"name": "閃身步 sidestep"'));
+  const json = await page.evaluate(() => window.__studio.project().replace('"name": "test"', '"name": "闪身步 sidestep"'));
   const out = path.resolve('public/examples/sidestep.json');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   // round numbers to keep the file small
