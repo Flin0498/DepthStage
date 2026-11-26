@@ -59,7 +59,26 @@ const D: Record<string, [string, string]> = {
 
 };
 
-let lang: Lang = (localStorage.getItem('gps.lang') as Lang) || 'zh';
+function readStoredLang(): Lang {
+  try {
+    if (typeof localStorage === 'undefined') return 'zh';
+    const v = localStorage.getItem('gps.lang');
+    return v === 'en' || v === 'zh' ? v : 'zh';
+  } catch {
+    return 'zh';
+  }
+}
+
+function writeStoredLang(l: Lang): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem('gps.lang', l);
+  } catch {
+    /* Node tests / private mode */
+  }
+}
+
+let lang: Lang = readStoredLang();
 export const getLang = () => lang;
 export function t(key: string): string {
   const e = D[key];
@@ -67,8 +86,8 @@ export function t(key: string): string {
 }
 export function setLang(l: Lang): void {
   lang = l;
-  localStorage.setItem('gps.lang', l);
-  document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+  writeStoredLang(l);
+  if (typeof document !== 'undefined') document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
   applyI18n();
 }
 export function applyI18n(root: ParentNode = document): void {
