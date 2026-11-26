@@ -72,3 +72,13 @@ button.danger { background:#7a2b2b; }
 #cameraPanel label { display: inline-flex; align-items: center; gap: 4px; }
 #cameraFocus { width: 72px; }
 #cameraHint { position: absolute; top: 10px; left: 10px; right: auto; max-width: calc(100% - 20px); pointer-events: none; color: #bcecff; font-size: 12px; line-height: 1.5; padding: 5px 9px; border-radius: 5px; background: rgba(20, 22, 26, .62); z-index: 2; }
+
+/* Member C: 导出镜头下拉多选面板文字为黑色 */
+#exShotMultiPanel,
+#exShotMultiPanel label,
+#exShotMultiPanel span,
+#exShotMultiList,
+#exShotMultiList label,
+#exShotMultiList span {
+  color: #000;
+}
