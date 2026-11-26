@@ -139,6 +139,25 @@ syncCameraInputs();
 
 // ----------------------------------------------------------------- helpers
 const exportSize = () => ({ w: Math.min(4096, Math.max(64, +$<HTMLInputElement>('#exW').value)), h: Math.min(4096, Math.max(64, +$<HTMLInputElement>('#exH').value)) });
+
+// Member C: 根据多选框决定对哪些镜头执行
+async function withShots<T>(fn: () => Promise<T>): Promise<void> {
+  const ids = getSelectedShots();
+  if (ids.length === 0) {
+    await fn();
+    return;
+  }
+  const original = studio.getActiveShotId();
+  try {
+    for (const id of ids) {
+      studio.switchToShot(id, false);
+      await fn();
+    }
+  } finally {
+    if (original) studio.switchToShot(original, false);
+  }
+}
+
 const ease = () => $<HTMLSelectElement>('#tlEase').value as Easing;
 
 function updateGate(): void {
@@ -304,6 +323,7 @@ function loadProjectText(text: string): void {
   syncTimelineInputs();
   syncViewInputs();
   resetHistory();
+  refreshShotList();   // member C
 }
 $$('#langSeg button').forEach((b) => (b.onclick = () => { setLang(b.dataset.lang as never); refreshLang(); }));
 function refreshLang(): void {
@@ -314,6 +334,8 @@ function refreshLang(): void {
   refreshOutliner();
   refreshProps();
   refreshProvider();
+  refreshShotList();   // member C
+  refreshExportShotMulti(); // member C
 }
 function fillSelect(sel: string, items: [string, string][], def?: string): void {
   const el = $<HTMLSelectElement>(sel);
@@ -327,6 +349,118 @@ $$('.tabs button').forEach((b) => (b.onclick = () => {
   $$('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
   $$('.tab').forEach((x) => x.classList.toggle('on', x.id === `tab-${b.dataset.tab}`));
 }));
+
+// -------------------------------------------------------------------- Member C: multi-shot UI
+function refreshShotList(): void {
+  const list = $<HTMLUListElement>('#shotList');
+  const shots = studio.getShots();
+  const active = studio.getActiveShotId();
+  list.innerHTML = '';
+  if (shots.length === 0) {
+  list.innerHTML = `<li class="muted">${t('noShots')}</li>`;
+  return;
+}
+  for (const s of shots) {
+    const li = document.createElement('li');
+    li.style.cssText = 'display:flex;align-items:center;gap:6px;margin:4px 0;padding:4px;border-radius:4px;';
+    if (s.id === active) li.style.background = 'rgba(80,140,255,0.15)';
+    li.innerHTML = `
+      <button class="shot-switch" data-id="${s.id}" style="flex:1;text-align:left;">${s.name}</button>
+      <button class="shot-rename" data-id="${s.id}">${t('rename')}</button>
+      <button class="shot-del danger" data-id="${s.id}">${t('delete')}</button>
+   `;
+    list.appendChild(li);
+  }
+  list.querySelectorAll('.shot-switch').forEach((b) => {
+    (b as HTMLButtonElement).onclick = () => {
+      studio.switchToShot((b as HTMLElement).dataset.id!);
+      refreshShotList();
+      commitHistory();
+    };
+  });
+  list.querySelectorAll('.shot-rename').forEach((b) => {
+    (b as HTMLButtonElement).onclick = () => {
+      const id = (b as HTMLElement).dataset.id!;
+      const shot = studio.getShots().find((x) => x.id === id);
+      const name = prompt(t('shotName'), shot?.name ?? '');
+      if (name?.trim()) {
+        studio.renameShot(id, name.trim());
+        refreshShotList();
+        commitHistory();
+      }
+    };
+  });
+  list.querySelectorAll('.shot-del').forEach((b) => {
+    (b as HTMLButtonElement).onclick = () => {
+      if (!confirm(t('deleteShotConfirm'))) return;
+      studio.removeShot((b as HTMLElement).dataset.id!);
+      refreshShotList();
+      commitHistory();
+    };
+  });
+  refreshExportShotMulti();
+}
+
+$('#btnAddShot').onclick = () => {
+  studio.addShot();
+  refreshShotList();
+  commitHistory();
+};
+
+$('#btnUpdateShot').onclick = () => {
+  studio.updateActiveShot();
+  refreshShotList();
+  commitHistory();
+  const btn = $('#btnUpdateShot');
+  const old = btn.textContent;
+  btn.textContent = t('saved');
+  btn.style.background = '#4caf50';
+  setTimeout(() => {
+    btn.textContent = old;
+    btn.style.background = '';
+  }, 800);
+};
+
+// Member C: 刷新镜头下拉多选
+function refreshExportShotMulti(): void {
+  const list = $('#exShotMultiList');
+  if (!list) return;
+  const shots = studio.getShots();
+  list.innerHTML = shots.map((s) =>
+    `<label class="chk"><input type="checkbox" value="${s.id}" /> ${s.name}</label>`
+  ).join('');
+}
+
+// Member C: 获取选中的镜头
+function getSelectedShots(): string[] {
+  const panel = $('#exShotMultiPanel');
+  if (!panel) return [];
+  const all = panel.querySelector('input[value="all"]') as HTMLInputElement | null;
+  if (all?.checked) return studio.getShots().map((s) => s.id);
+  return [...panel.querySelectorAll('#exShotMultiList input:checked')].map(
+    (i) => (i as HTMLInputElement).value,
+  );
+}
+
+// 点击按钮展开/收起
+$('#exShotMultiBtn').onclick = () => {
+  const panel = $('#exShotMultiPanel');
+  panel.hidden = !panel.hidden;
+};
+
+// 选中变化时更新按钮文字
+$('#exShotMultiPanel').addEventListener('change', () => {
+  const ids = getSelectedShots();
+  const btn = $('#exShotMultiBtn');
+  const allInput = $('#exShotMultiPanel input[value="all"]') as HTMLInputElement | null;
+  if (ids.length === 0) {
+    btn.textContent = t('selectShots') + ' ▾';
+  } else if (allInput?.checked) {
+    btn.textContent = t('allShots') + ' ▾';
+  } else {
+    btn.textContent = `${t('selectShots')} (${ids.length}) ▾`;
+  }
+});
 
 // --------------------------------------------------------------------- view
 function syncViewInputs(): void {
@@ -424,20 +558,89 @@ $$('#resPresets button').forEach((b) => (b.onclick = () => {
 $$('[data-still]').forEach((b) => (b.onclick = async () => {
   const pass = b.dataset.still as PassName;
   const { w, h } = exportSize();
+  await withShots(async () => {   //member C修改: 静态图支持多镜头
   const blob = await renderPass(studio, w, h, pass, pass === 'beauty' && $<HTMLInputElement>('#exTransparent').checked);
-  download(blob, `greybox_${pass}_${String(Math.round(studio.time * studio.timeline.fps)).padStart(4, '0')}.png`);
+  const prefix = studio.getActiveShotId() ? `shot_${studio.getActiveShotId()}_` : 'greybox_';
+    download(blob, `${prefix}${pass}_${String(Math.round(studio.time * studio.timeline.fps)).padStart(4, '0')}.png`);
+  });
 }));
+
 $('#btnSeq').onclick = () => busy('ZIP', async (signal) => {
   const passes = $$<HTMLInputElement>('#seqPasses input:checked').map((i) => i.value as PassName);
-  const blob = await exportSequenceZip(studio, { ...exportSize(), passes: passes.length ? passes : ['beauty'], signal, onProgress: progress('ZIP') });
-  download(blob, 'greybox_sequence.zip');
+  await withShots(async () => {   // Member C: 序列 ZIP 支持多镜头
+    const blob = await exportSequenceZip(studio, { ...exportSize(), passes: passes.length ? passes : ['beauty'], signal, onProgress: progress('ZIP') });
+    const name = studio.getActiveShotId() ? `shot_${studio.getActiveShotId()}_sequence` : 'greybox_sequence';
+    download(blob, `${name}.zip`);
+  });
 });
 $('#btnVideo').onclick = () => busy('Video', async (signal) => {
   const format = $<HTMLSelectElement>('#vidFormat').value as 'webm' | 'mp4';
-  const blob = await exportVideo(studio, { ...exportSize(), format, pass: $<HTMLSelectElement>('#vidPass').value as PassName, signal, onProgress: progress('Video') });
-  lastVideo = blob;
-  download(blob, `greybox_previs.${format}`);
+  await withShots(async () => {   // Member C: 视频支持多镜头
+    const blob = await exportVideo(studio, { ...exportSize(), format, pass: $<HTMLSelectElement>('#vidPass').value as PassName, signal, onProgress: progress('Video') });
+    lastVideo = blob;
+    const name = studio.getActiveShotId() ? `shot_${studio.getActiveShotId()}_previs` : 'greybox_previs';
+    download(blob, `${name}.${format}`);
+  });
 });
+
+// Member C: 一键导出选中镜头的全部静态图（所有通道）
+$('#btnStillAllShots').onclick = async () => {
+  const ids = getSelectedShots();
+  if (ids.length === 0) return alert(t('createShotFirst'));
+  const { w, h } = exportSize();
+  const transparent = $<HTMLInputElement>('#exTransparent').checked;
+  const passes: PassName[] = ['beauty', 'depth', 'normal', 'edge'];
+  const original = studio.getActiveShotId();
+  try {
+    for (const id of ids) {
+      studio.switchToShot(id, false);
+      for (const pass of passes) {
+        const blob = await renderPass(studio, w, h, pass, pass === 'beauty' && transparent);
+        download(blob, `shot_${id}_${pass}.png`);
+      }
+    }
+  } finally {
+    if (original) studio.switchToShot(original, false);
+  }
+};
+
+// Member C: 一键导出选中镜头的全部序列图
+$('#btnSeqAllShots').onclick = () => busy('ZIP', async (signal) => {
+  const ids = getSelectedShots();
+  if (ids.length === 0) return alert(t('createShotFirst'));
+  const passes: PassName[] = ['beauty', 'depth', 'normal', 'edge'];
+  const original = studio.getActiveShotId();
+  try {
+    for (const id of ids) {
+      studio.switchToShot(id, false);
+      const blob = await exportSequenceZip(studio, { ...exportSize(), passes, signal, onProgress: progress('ZIP') });
+      download(blob, `shot_${id}_sequence.zip`);
+    }
+  } finally {
+    if (original) studio.switchToShot(original, false);
+  }
+});
+
+// Member C: 一键导出选中镜头的全部视频
+$('#btnVideoAllShots').onclick = () => busy('Video', async (signal) => {
+  const ids = getSelectedShots();
+  if (ids.length === 0) return alert(t('createShotFirst'));
+  const format = $<HTMLSelectElement>('#vidFormat').value as 'webm' | 'mp4';
+  const passes: PassName[] = ['beauty', 'depth', 'normal', 'edge'];
+  const original = studio.getActiveShotId();
+  try {
+    for (const id of ids) {
+      studio.switchToShot(id, false);
+      for (const pass of passes) {
+        const blob = await exportVideo(studio, { ...exportSize(), format, pass, signal, onProgress: progress('Video') });
+        download(blob, `shot_${id}_${pass}.${format}`);
+      }
+    }
+  } finally {
+    if (original) studio.switchToShot(original, false);
+  }
+});
+
 videoSupport().then((s) => {
   $('#vidSupport').textContent = s.webcodecs
     ? `WebCodecs ✓ · WebM ${s.webm ? 'VP9' : 'VP8'} · MP4 ${s.mp4 ? '✓' : '✗ (use WebM / ZIP + ffmpeg)'}`
