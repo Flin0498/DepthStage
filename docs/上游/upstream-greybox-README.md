@@ -1,24 +1,26 @@
+> 本文件为上游 [greybox-previs-studio](https://github.com/stevenke1981/greybox-previs-studio) README 的保留副本（MIT）。配图与本文同目录。
+
 # Greybox Previs Studio · 白模預演工作室
 
 用 **three.js** 在瀏覽器裡搭白模場景、擺人偶姿勢、打關鍵影格運鏡，匯出靜態圖、ControlNet 用的深度/法線/邊緣圖、序列圖和影片，再把這些素材送到圖片/影片生成模型（xAI Grok Imagine、Runway、Luma、Kling、Replicate、fal.ai），變成寫實影片。
 
 **線上試用：** https://stevenke1981.github.io/greybox-previs-studio/
 
-![UI](docs/screenshot-ui.png)
+![UI](screenshot-ui.png)
 
 | 白模 (beauty) | 深度 (depth) | 邊緣 (edge) |
 |---|---|---|
-| ![](docs/still-beauty.png) | ![](docs/still-depth.png) | ![](docs/still-edge.png) |
+| ![](still-beauty.png) | ![](still-depth.png) | ![](still-edge.png) |
 
 | 姿勢模式 Pose mode | AI 生成面板 AI panel |
 |---|---|
-| ![](docs/screenshot-pose.png) | ![](docs/screenshot-ai.png) |
+| ![](screenshot-pose.png) | ![](screenshot-ai.png) |
 
 [English below](#english)
 
 ## 範例：閃身步（Sidestep dodge）
 
-![閃身步](docs/sidestep.gif)
+![閃身步](sidestep.gif)
 
 [在線上開啟範例](https://stevenke1981.github.io/greybox-previs-studio/?example=sidestep)，或從工具列的「範例場景」選單選「閃身步」。
 
@@ -26,7 +28,7 @@
 
 整段都用 App 自己的時間軸製作：腳步用新的兩節骨 IK 釘在地板上（著地時腳踝每格最多滑動約 1.4 cm），慢動作重播用 `Timeline.retimeCopy`。要重新產生可執行 `node scripts/author-sidestep.mjs`（編舞在 `scripts/sidestep-choreo.js`），要輸出影片可執行 `node scripts/export-sidestep.mjs`。
 
-![contact sheet](docs/sidestep-contact.png)
+![contact sheet](sidestep-contact.png)
 
 ## 功能
 

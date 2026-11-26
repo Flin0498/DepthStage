@@ -79,7 +79,7 @@
 ### 保存位置、截图与重跑
 
 - 原始 1024×1024 PNG、ZIP、完整 JSON 及诊断素材：仓库本地 `experiments/out/member-b-final-20261116/`，按原 `.gitignore` 忽略，不强制提交生成素材。可交付 E 的同帧文件为其中的 `depth.png` 与 `normal.png`。
-- 已提交的截图与完整结果清单：`docs/member-b-evidence-2026-11-16/`。下方联系表仅缩小展示，原始输出仍为 1024×1024。
+- 已提交的截图与完整结果清单：[`member-b-evidence-2026-11-16/`](member-b-evidence-2026-11-16/)。下方联系表仅缩小展示，原始输出仍为 1024×1024。
 
 ![对焦平面拖动后，选择与物体姿态保持](member-b-evidence-2026-11-16/focus-after-drag.png)
 

@@ -2,16 +2,16 @@
 
 浏览器端实现。按通道和交互拆开，不按人拆。
 
-| 子目录 | 模块 | 大纲步骤 | 主责 |
-|--------|------|----------|------|
-| `studio/` | 白棚、双机位、三点光、焦距 | 1 | 郭 |
-| `stage/` | 四种基本体、地面拖拽、绕 Y 旋转 | 2 | 李 |
-| `passes/` | 线性深度、相机空间法线、主光阴影 | 3、4 | 张、陶 |
-| `preview/` | 四宫格与导出文件 | 4 | 陶 |
+入口是仓库根的 `index.html`。当前主体是本目录的扁平模块（`studio.ts`、`main.ts`、`exporters.ts`、`project.ts` 等）；`camera/` 已落地。`studio/`、`passes/`、`preview/` 里的 README 是模块职责说明，实现尚未全部迁入这些子目录。`stage/` 已删除，物体交互在 `studio.ts`。
 
-下游对照不在这里，见 [`../experiments/README.md`](../experiments/README.md)。
+| 职责 | 实际代码 | 说明文档 |
+|------|----------|----------|
+| 白棚、双机位、三点光、焦距 | `studio.ts`、`camera/` | [`studio/README.md`](studio/README.md)、[`camera/README.md`](camera/README.md) |
+| 基本体与地面拖拽 | `studio.ts`、`main.ts` | 原 `stage/` 已并入 `studio.ts` |
+| 线性深度、法线、阴影、多镜头 | `studio.ts`、`exporters.ts`、`passes/multiShot.ts` | [`passes/README.md`](passes/README.md) |
+| 四宫格与导出 | `exporters.ts`、`index.html` | [`preview/README.md`](preview/README.md) |
 
-入口预定为仓库根的 `index.html`，由 Vite 加载本目录。跨目录改动以 [`../docs/导出约定.md`](../docs/导出约定.md) 为准：`passes/` 生产图像，`preview/` 只负责显示和下载。
+下游对照不在这里，见 [`../experiments/README.md`](../experiments/README.md)。跨目录改动以 [`../docs/导出约定.md`](../docs/导出约定.md) 为准。
 
 ## 规则
 

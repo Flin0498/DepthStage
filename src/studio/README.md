@@ -1,6 +1,6 @@
 # src/studio/
 
-白棚和观看方式。
+白棚和观看方式。实现目前主要在 [`../studio.ts`](../studio.ts) 与 [`../camera/`](../camera/README.md)，本文件只规定职责。
 
 ## 范围
 

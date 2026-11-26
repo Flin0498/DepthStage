@@ -2,7 +2,7 @@
 
 项目名称：PrevisPass-基于 Three.js 的漫剧分镜空间几何与三点布光预演生成器。短名 PrevisPass。对外标题用全称，不要另起名字。
 
-给在本仓库工作的编码 Agent（Cursor 等）用，与根目录 `README.md` 并列。人看 README；Agent 先读本文件，再读 `docs/导出约定.md` 和 `docs/基线.md`，然后读将要改的子目录 README。
+给在本仓库工作的编码 Agent（Cursor 等）用，与根目录 `README.md` 并列。人看 README；Agent 先读本文件，再读 `docs/导出约定.md` 和 `docs/基线.md`，然后读将要改的子目录 README。文档地图是 `docs/README.md`：课程正文在 `docs/` 根目录，改动记录 / 验收记录 / 上游副本在对应子目录。
 
 ## 必读顺序
 

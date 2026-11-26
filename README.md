@@ -7,17 +7,15 @@ CS440 计算机图形学课程项目。在浏览器里摆一个白棚，用同�
 - 方案：[`docs/PrevisPass_项目方案.md`](docs/PrevisPass_项目方案.md)
 - 范围：[`docs/基线.md`](docs/基线.md)
 - 通道约定：[`docs/导出约定.md`](docs/导出约定.md)
-- 文档地图：[`docs/README.md`](docs/README.md)
+- 文档地图：[`docs/README.md`](docs/README.md)（课程正文在 `docs/`，改动记录 / 验收 / 上游副本分目录）
 
 ## 仓库布局
 
 | 目录 | 内容 |
 |------|------|
-| `docs/` | 基线、导出约定、参考项目、验收、课程原文 |
-| `src/studio/` | 白棚、双机位、三点光 |
-| `src/stage/` | 四种基本体、地面拖拽、绕 Y 旋转 |
-| `src/passes/` | 深度、法线、阴影三个通道 |
-| `src/preview/` | 四宫格预览与导出 |
+| `docs/` | 课程与提案正文；改动记录、验收记录、上游副本分目录，见 [`docs/README.md`](docs/README.md) |
+| `src/` | 浏览器实现（`studio.ts`、`main.ts`、导出与通道） |
+| `src/camera/` | 双机位、焦距、对焦平面 |
 | `experiments/` | ControlNet 对照的步骤和结果记录 |
 | `assets/` | 首版不放模型；只留说明 |
 
@@ -47,11 +45,11 @@ Member B 功能分支现已接入独立双机位、35/50/85mm 三档焦距及可
 
 `src/` 下的实现以 [greybox-previs-studio](https://github.com/stevenke1981/greybox-previs-studio)（MIT）为起点改造：
 
-- 上游 README 与许可证：`docs/upstream-greybox-README.md`、`docs/upstream-greybox-LICENSE`（按 MIT 要求保留）
-- 相对上游改了什么、为什么改：见 [`PATCHES.md`](PATCHES.md)
+- 上游 README 与许可证：[`docs/上游/upstream-greybox-README.md`](docs/上游/upstream-greybox-README.md)、[`docs/上游/upstream-greybox-LICENSE`](docs/上游/upstream-greybox-LICENSE)（按 MIT 要求保留）
+- 相对上游改了什么、为什么改：见 [`docs/改动记录/PATCHES.md`](docs/改动记录/PATCHES.md)
 
-当前 `src/` 是上游的扁平模块（`main.ts`、`studio.ts`、`exporters.ts`、`project.ts` 等），
-上面布局表里的 `src/studio|stage|passes|preview/` 是原定目标，尚未迁移。
+当前 `src/` 是上游的扁平模块（`main.ts`、`studio.ts`、`exporters.ts`、`project.ts` 等）。
+`src/studio/`、`src/passes/`、`src/preview/` 里目前主要是职责说明；`src/stage/` 已删除。
 
 ## 与基线文档的已知差异
 
@@ -62,7 +60,7 @@ Member B 功能分支现已接入独立双机位、35/50/85mm 三档焦距及可
    （`r = 0.5 - 0.5 * n.x`），背景填 `(128,128,255)`。先用立方体三个可见面核对，再决定是否回写约定。
 2. **骨骼与时间轴**：基线写「不引入」；当前代码来自上游，保留了时间轴与一键姿势，
    单关节编辑与骨骼读数已在界面上隐藏（`src/style.css` 末尾）。
-3. **目录拆分**：见上节，尚未按 `studio / stage / passes / preview` 迁移。
+3. **目录拆分**：尚未把扁平模块迁入 `studio / passes / preview`；`stage/` 已删除。
 
 ## 成员角色
 

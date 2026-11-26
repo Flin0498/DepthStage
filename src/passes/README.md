@@ -1,6 +1,6 @@
 # src/passes/
 
-同一机位上的三张通道图。颜色图由 `studio/` 的正常渲染给出，不在这里重写着色。
+同一机位上的三张通道图。颜色图由正常渲染给出，不在这里重写着色。深度/法线/阴影实现目前主要在 [`../studio.ts`](../studio.ts) 与 [`../exporters.ts`](../exporters.ts)；本目录已有 [`multiShot.ts`](multiShot.ts)。本文件只规定通道职责。
 
 ## 范围
 
