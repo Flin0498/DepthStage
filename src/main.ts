@@ -1,6 +1,6 @@
 import './style.css';
 import * as THREE from 'three';
-import { Studio, type Entry } from './studio';
+import { Studio, type Entry } from '../src/studio';
 import { applyI18n, getLang, setLang, t } from './i18n';
 import { EASINGS, type Easing } from './timeline';
 import { SHOT_PRESETS, shotKeys, type ShotPreset } from './shots';
