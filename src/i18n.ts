@@ -12,7 +12,7 @@ const D: Record<string, [string, string]> = {
   newProject: ['新项目', 'New'], save: ['保存 JSON', 'Save JSON'], load: ['打开 JSON', 'Open JSON'], undo: ['撤销', 'Undo'], redo: ['重做', 'Redo'], demo: ['示例场景', 'Examples'],
   exLobby: ['大厅走位（内置）', 'Lobby blocking (built-in)'], exSidestep: ['闪身步', 'Sidestep dodge'],
   outliner: ['场景物件', 'Outliner'],
-  props: ['属性', 'Properties'], export: ['导出', 'Export'], ai: ['AI 生成', 'AI Generate'], view: ['显示', 'View'],
+  props: ['属性', 'Properties'],export: ['导出', 'Export'], ai: ['AI 生成', 'AI Generate'], view: ['显示', 'View'], 
   nothingSelected: ['尚未选择物件。点选窗口中的物件。', 'Nothing selected. Click an object in the viewport.'],
   name: ['名称', 'Name'], position: ['位置', 'Position'], rotation: ['旋转 (度)', 'Rotation (deg)'], scaleL: ['缩放', 'Scale'],
   clip: ['动作片段', 'Animation clip'], none: ['（无，手动姿势）', '(none, manual pose)'], speed: ['速度', 'Speed'],
@@ -40,6 +40,23 @@ const D: Record<string, [string, string]> = {
   implemented: ['已实现（依官方文档，未实测）', 'Implemented (from docs, not live-tested)'], stub: ['尚未实现', 'Stub'],
   play: ['播放', 'Play'], pause: ['暂停', 'Pause'],
   hint: ['左键选取．右键平移．滚轮缩放．姿势模式下点蓝点选骨骼．右键单击可点哪聚焦哪', 'LMB select · RMB pan · wheel zoom · in pose mode click blue dots to pick bones · right-click to focus'],
+  // Member C 新增
+  shots: ['镜头', 'Shots'],
+  rename: ['重命名', 'Rename'],
+  exportShots: ['导出镜头', 'Export shots'],
+  selectShots: ['选择镜头', 'Select shots'],
+  allShots: ['所有镜头', 'All shots'],
+  addShot: ['+ 新建镜头', '+ New shot'],
+  updateShot: ['保存当前机位', 'Save current shot'],
+  exportStillAll: ['导出选中镜头的全部静态图', 'Export all stills for selected shots'],
+  exportSeqAll: ['导出选中镜头的全部序列图ZIP', 'Export all sequences ZIP for selected shots'],
+  exportVideoAll: ['导出选中镜头的全部视频', 'Export all videos for selected shots'],
+  saved: ['已保存 ✓', 'Saved ✓'],
+  noShots: ['暂无镜头，点击「新建镜头」从当前机位创建', 'No shots yet. Click "+ New shot" to create from current camera.'],
+  shotName: ['镜头名称', 'Shot name'],
+  deleteShotConfirm: ['删除这个镜头？', 'Delete this shot?'],
+  createShotFirst: ['请先创建镜头', 'Please create a shot first'],
+
 };
 
 let lang: Lang = (localStorage.getItem('gps.lang') as Lang) || 'zh';
