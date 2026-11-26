@@ -14,6 +14,7 @@ import { Timeline } from './timeline';
 import { DEFAULT_SETTINGS, type ObjectType, type ProjectData, type ProjectSettings, type SceneObjectData } from './project';
 import { AIM_CHILD, HANDLE_BONES, POSES, type PoseName, type PoseSpec } from './poses';
 import { twoBoneIK, type V3 } from './ik';
+import { MultiShotManager } from './passes/multiShot'; //member C
 
 export interface Entry {
   id: string;
@@ -180,6 +181,9 @@ export class Studio {
   onSelect: (s: Selection) => void = () => {};
   onTime: (t: number) => void = () => {};
 
+  /** Member C: multi-shot sequence manager */
+  readonly multiShot: MultiShotManager;
+
   private grid: THREE.GridHelper;
   private ground: THREE.Mesh;
   private sun: THREE.DirectionalLight;
@@ -294,6 +298,9 @@ export class Studio {
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
     this.renderer.setAnimationLoop(() => this.tick());
+
+    // Member C
+    this.multiShot = new MultiShotManager(this);
   }
 
   /** Director observation pose is session state: undo must not move it. */
@@ -354,6 +361,28 @@ export class Studio {
     this.cameraRig.setFocusDistance(distance);
     this.onChange();
   }
+
+  // ---------- Member C: multi-shot ----------
+  addShot(name?: string) { return this.multiShot.add(name); }
+  updateActiveShot() { this.multiShot.updateActive(); }
+  removeShot(id: string) { this.multiShot.remove(id); }
+  renameShot(id: string, name: string) { this.multiShot.rename(id, name); }
+  switchToShot(id: string, updatePrevious = true) { this.multiShot.switchTo(id, updatePrevious); }
+  getShots() { return this.multiShot.getAll(); }
+  getActiveShotId() { return this.multiShot.getActiveId(); }
+
+  // ---------- Member C: allow external access to shot orbit target ----------
+  /** Get the export camera's orbit target. */
+  getShotTarget(): THREE.Vector3 {
+    return this.shotOrbit.target;
+  }
+
+  /** Set the export camera's orbit target. */
+  setShotTarget(t: THREE.Vector3 | number[]): void {
+    if (Array.isArray(t)) this.shotOrbit.target.fromArray(t);
+    else this.shotOrbit.target.copy(t);
+  }
+  // -----------------------------------------------------------------------
 
   /** Editor gizmo: translate is locked to the floor plane, rotate to the vertical axis. */
   setGizmoMode(mode: 'translate' | 'rotate' | 'scale'): void {
@@ -1006,12 +1035,15 @@ export class Studio {
   }
 
   toProject(name = 'untitled'): ProjectData {
+    const ms = this.multiShot.toJSON();   // member C 新增：先取出多镜头数据
     return {
       format: 'greybox-previs-studio',
       version: 1,
       name,
       objects: [...this.entries.values()].map((e) => this.entryData(e)),
       camera: { position: this.camera.position.toArray(), target: this.shotOrbit.target.toArray(), fov: this.camera.fov },
+      shots: ms.shots.length ? ms.shots : undefined,          // member C 新增
+      activeShotId: ms.activeShotId ?? undefined,             // member C 新增
       timeline: this.timeline.toJSON(),
       settings: { ...this.settings },
     };
@@ -1027,6 +1059,10 @@ export class Studio {
     this.camera.updateProjectionMatrix();
     this.camera.lookAt(this.shotOrbit.target);
     this.cameraRig.updateHelpers();
+
+    // Member C: restore multi-shot sequence
+    this.multiShot.fromJSON(p.shots, p.activeShotId);
+
     const tl = Timeline_fromJSON(p.timeline);
     this.timeline.tracks = tl.tracks;
     this.timeline.duration = tl.duration;
