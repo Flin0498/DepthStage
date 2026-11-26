@@ -74,6 +74,7 @@
     <aside id="right">
       <nav class="tabs">
         <button data-tab="props" class="on" data-i18n="props"></button>
+        <button data-tab="shots" data-i18n="shots"></button> <!-- Member C: 镜头标签按钮 -->
         <button data-tab="export" data-i18n="export"></button>
         <button data-tab="ai" data-i18n="ai"></button>
         <button data-tab="view" data-i18n="view"></button>
@@ -95,8 +96,29 @@
           <div class="btnrow"><button id="btnDup" data-i18n="duplicate"></button><button id="btnDel" class="danger" data-i18n="delete"></button></div>
         </div>
       </section>
+      
+      <!-- Member C: 镜头序列 -->
+      <section id="tab-shots" class="tab">
+        <div class="btnrow">
+          <button id="btnAddShot" data-i18n="addShot"></button>
+          <button id="btnUpdateShot" data-i18n="updateShot"></button>
+        </div>
+        <ul id="shotList" style="list-style:none;padding:0;margin:8px 0;"></ul>
+      </section>
 
       <section id="tab-export" class="tab">
+        <!-- Member C: 镜头下拉多选 -->
+        <label>
+          <span data-i18n="exportShots"></span>
+          <div class="shot-multi" style="position:relative;">
+            <button type="button" id="exShotMultiBtn" style="width:100%;text-align:left;" data-i18n="selectShots"></button>
+            <div id="exShotMultiPanel" hidden style="position:absolute;z-index:10;background:#fff;border:1px solid #ccc;width:100%;max-height:200px;overflow:auto;padding:4px;">
+              <label class="chk"><input type="checkbox" value="all" /> <span data-i18n="allShots"></span></label>
+              <div id="exShotMultiList"></div>
+            </div>
+          </div>
+        </label>
+
         <div class="row2"><label><span data-i18n="width"></span><input id="exW" type="number" value="1280" min="64" max="4096" /></label><label><span data-i18n="height"></span><input id="exH" type="number" value="720" min="64" max="4096" /></label></div>
         <div class="chips" id="resPresets"><button data-r="1280x720">720p</button><button data-r="1920x1080">1080p</button><button data-r="1080x1920">9:16</button><button data-r="1024x1024">1:1</button></div>
         <h4 data-i18n="exportStill"></h4>
@@ -106,6 +128,8 @@
           <button data-still="depth" data-i18n="pngDepth"></button>
           <button data-still="normal" data-i18n="pngNormal"></button>
           <button data-still="edge" data-i18n="pngEdge"></button>
+          <!-- Member C: 静态图一键导出选中镜头全部通道 -->
+          <button id="btnStillAllShots" data-i18n="exportStillAll"></button>
         </div>
         <h4 data-i18n="exportSeq"></h4>
         <div class="chips" id="seqPasses">
@@ -114,7 +138,11 @@
           <label class="chk"><input type="checkbox" value="normal" /> normal</label>
           <label class="chk"><input type="checkbox" value="edge" /> edge</label>
         </div>
-        <button id="btnSeq" data-i18n="exportSeq"></button>
+        <div class="btnrow wrap">
+           <button id="btnSeq" data-i18n="exportSeq"></button>
+           <!-- Member C: 序列图一键导出选中镜头 -->
+           <button id="btnSeqAllShots" data-i18n="exportSeqAll"></button>
+         </div> 
         <h4 data-i18n="exportVideo"></h4>
         <div class="row2">
           <label><span data-i18n="format"></span><select id="vidFormat"><option value="webm">WebM</option><option value="mp4">MP4 (H.264)</option></select></label>
@@ -122,8 +150,10 @@
         </div>
         <button id="btnVideo" data-i18n="exportVideo"></button>
         <p class="muted small" id="vidSupport"></p>
-      </section>
-
+        <!-- Member C: 视频一键导出选中镜头 -->
+        <button id="btnVideoAllShots" data-i18n="exportVideoAll"></button>
+     </section>
+     
       <section id="tab-ai" class="tab">
         <label><span data-i18n="provider"></span><select id="aiProvider"></select></label>
         <p class="small"><span id="aiStatus"></span> · <a id="aiDocs" target="_blank" rel="noopener" data-i18n="docs"></a></p>
