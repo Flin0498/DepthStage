@@ -7,6 +7,14 @@ import * as THREE from 'three';
 import { MultiShotManager } from '../src/passes/multiShot';
 import type { Studio } from '../src/studio';
 
+// 测试文件顶部
+const localStorageMock = {
+  getItem: vi.fn(),
+  setItem: vi.fn(),
+  removeItem: vi.fn(),
+};
+vi.stubGlobal('localStorage', localStorageMock);
+
 /** Minimal mock of the Studio surface used by MultiShotManager. */
 function createMockStudio() {
   const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 300);
