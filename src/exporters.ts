@@ -4,7 +4,7 @@ import { Muxer as MP4Muxer, ArrayBufferTarget as MP4Target } from 'mp4-muxer';
 import type { Studio } from './studio';
 import { edgeMap } from './edges';
 
-export type PassName = 'beauty' | 'depth' | 'normal' | 'edge';
+export type PassName = 'beauty' | 'depth' | 'normal' | 'edge' | 'shadow';
 
 export function canvasToBlob(c: HTMLCanvasElement, type = 'image/png'): Promise<Blob> {
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('toBlob failed'))), type));

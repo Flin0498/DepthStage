@@ -186,7 +186,9 @@ export class Studio {
 
   private grid: THREE.GridHelper;
   private ground: THREE.Mesh;
-  private sun: THREE.DirectionalLight;
+  private sun: THREE.SpotLight;
+  readonly studioLights: THREE.SpotLight[] = [];
+  private shadowMaterial = new THREE.MeshLambertMaterial({ color: 0xffffff });
   private composer: EffectComposer;
   private outline: EdgeOutlinePass;
   private gtao: GTAOPass;
@@ -208,21 +210,20 @@ export class Studio {
     container.appendChild(this.renderer.domElement);
 
     this.scene.background = new THREE.Color(this.settings.background);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8a85, 1.6));
-    this.sun = new THREE.DirectionalLight(0xffffff, 2.2);
-    this.sun.position.set(5, 9, 6);
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    this.sun.shadow.camera.left = -12;
-    this.sun.shadow.camera.right = 12;
-    this.sun.shadow.camera.top = 12;
-    this.sun.shadow.camera.bottom = -12;
-    this.sun.shadow.radius = 6;
-    this.sun.shadow.bias = -0.0005;
-    this.scene.add(this.sun);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.5);
-    fill.position.set(-6, 4, -5);
-    this.scene.add(fill);
+    const positions = [[5, 9, 6], [-6, 5, 4], [2, 7, -6]];
+    for (let i = 0; i < 3; i++) {
+      const light = new THREE.SpotLight(0xffffff, [180, 70, 120][i], 0, Math.PI / 4, 0.5, 2);
+      light.userData.temperature = 6500;
+      light.name = ['Key', 'Fill', 'Rim'][i];
+      light.position.fromArray(positions[i]);
+      light.target.position.set(0, 1, 0);
+      light.castShadow = i === 0;
+      light.shadow.mapSize.set(2048, 2048);
+      light.shadow.bias = -0.0005;
+      this.studioLights.push(light);
+      this.scene.add(light, light.target);
+    }
+    this.sun = this.studioLights[0];
 
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0xcfd2d6, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2;
@@ -939,19 +940,39 @@ export class Studio {
    * Render one frame at w x h into the export canvas and return it.
    * pass: "beauty" | "depth" | "normal". The canvas is reused, read it before the next call.
    */
-  renderExport(w: number, h: number, pass: 'beauty' | 'depth' | 'normal' = 'beauty', transparent = false): HTMLCanvasElement {
+  renderExport(w: number, h: number, pass: 'beauty' | 'depth' | 'normal' | 'shadow' = 'beauty', transparent = false): HTMLCanvasElement {
     const r = this.getExportRenderer(w, h);
     const cam = this.cameraRig.exportCamera(w / h);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
     const hidden: THREE.Object3D[] = [this.gizmo.getHelper(), this.handles, this.cameraRig.helper, this.cameraRig.shotHelper, this.cameraRig.shotBody];
-    if (pass !== 'beauty' || transparent) hidden.push(this.grid);
+    const lightingHelpers = this.scene.getObjectByName('__lightingHelpers');
+    if (lightingHelpers) hidden.push(lightingHelpers);
+    hidden.push(this.grid);
     if (transparent) hidden.push(this.ground);
     const vis = hidden.map((o) => o.visible);
     hidden.forEach((o) => (o.visible = false));
     const bg = this.scene.background;
+    const override = this.scene.overrideMaterial;
+    const lightStates: [THREE.Light, boolean][] = [];
+    const shadowEnabled = r.shadowMap.enabled;
+    const keyShadow = this.sun.castShadow;
     try {
-      if (pass === 'beauty') {
+      if (pass === 'shadow') {
+        this.scene.traverse((object) => {
+          if (object instanceof THREE.Light) {
+            lightStates.push([object, object.visible]);
+            object.visible = object === this.sun;
+          }
+        });
+        this.scene.background = new THREE.Color(0xffffff);
+        this.scene.overrideMaterial = this.shadowMaterial;
+        this.sun.castShadow = true;
+        r.shadowMap.enabled = true;
+        r.shadowMap.needsUpdate = true;
+        r.setClearColor(0xffffff, 1);
+        r.render(this.scene, cam);
+      } else if (pass === 'beauty') {
         this.scene.background = transparent ? null : bg;
         r.setClearColor(0x000000, transparent ? 0 : 1);
         if (this.settings.outline && !transparent) {
@@ -994,7 +1015,10 @@ export class Studio {
         r.shadowMap.enabled = shadows;
       }
     } finally {
-      this.scene.overrideMaterial = null;
+      this.scene.overrideMaterial = override;
+      lightStates.forEach(([light, visible]) => { light.visible = visible; });
+      r.shadowMap.enabled = shadowEnabled;
+      this.sun.castShadow = keyShadow;
       this.scene.background = bg;
       hidden.forEach((o, i) => (o.visible = vis[i]));
     }
@@ -1037,6 +1061,7 @@ export class Studio {
   toProject(name = 'untitled'): ProjectData {
     const ms = this.multiShot.toJSON();   // member C 新增：先取出多镜头数据
     return {
+      lighting: this.studioLights.map(light => ({ temperature: light.userData.temperature, position: light.position.toArray(), intensity: light.intensity, color: light.color.toArray() })),
       format: 'greybox-previs-studio',
       version: 1,
       name,
@@ -1051,6 +1076,13 @@ export class Studio {
 
   loadProject(p: ProjectData): void {
     this.select(null);
+    this.studioLights.forEach((light, i) => {
+      const data = p.lighting?.[i];
+      light.position.fromArray(data?.position ?? [[5,9,6],[-6,5,4],[2,7,-6]][i]);
+      light.userData.temperature = data?.temperature ?? 6500;
+      light.intensity = data?.intensity ?? [180,70,120][i];
+      light.color.fromArray(data?.color ?? [1,1,1]);
+    });
     this.clearScene();
     for (const o of p.objects) this.addObject(o.type, o);
     this.camera.position.fromArray(p.camera.position);
