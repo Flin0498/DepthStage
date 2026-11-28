@@ -42,7 +42,15 @@ export interface ProjectSettings {
   background: string;
 }
 
+export interface LightingData {
+  temperature?: number;
+  position: number[];
+  intensity: number;
+  color: number[];
+}
+
 export interface ProjectData {
+  lighting?: LightingData[];
   format: 'greybox-previs-studio';
   version: 1;
   name: string;
@@ -118,6 +126,9 @@ export function parseProject(text: string): ProjectData {
     }
   }
 
+  if (raw.lighting !== undefined && (!Array.isArray(raw.lighting) || raw.lighting.length !== 3 || raw.lighting.some((l: any) => !l || !isNumArray(l.position, 3) || !isNumArray(l.color, 3) || l.color.some((v: number) => v < 0 || v > 1) || (l.temperature !== undefined && (!Number.isFinite(l.temperature) || l.temperature < 2000 || l.temperature > 10000)) || !Number.isFinite(l.intensity) || l.intensity < 0))) {
+    throw new ProjectError('bad lighting');
+  }
   const tl = raw.timeline;
   if (!tl || typeof tl.duration !== 'number' || typeof tl.fps !== 'number' || !Array.isArray(tl.tracks)) {
     throw new ProjectError('bad timeline');
@@ -133,6 +144,7 @@ export function parseProject(text: string): ProjectData {
     version: 1,
     name: typeof raw.name === 'string' ? raw.name : 'untitled',
     objects: raw.objects,
+    lighting: raw.lighting,
     camera: cam,
     shots,                                           // member C 新增
     activeShotId: typeof raw.activeShotId === 'string' ? raw.activeShotId : undefined,  // member C 新增

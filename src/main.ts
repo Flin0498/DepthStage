@@ -820,3 +820,6 @@ studio.loadMannequin(`${import.meta.env.BASE_URL}models/Xbot.glb`).then(async ()
   support: videoSupport,
   loadExample,
 };
+
+import { mountLighting } from './preview/memberD';
+mountLighting(studio);

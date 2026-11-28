@@ -82,3 +82,24 @@ button.danger { background:#7a2b2b; }
 #exShotMultiList span {
   color: #000;
 }
+.lighting-panel { position:fixed; right:12px; top:90px; max-height:55vh; overflow:auto; width:230px; background:#20252eee; color:#fff; padding:12px; z-index:20; border-radius:8px; }
+.lighting-panel p {font-size:12px;}
+.lighting-panel label {display:flex; align-items:center; gap:4px; font-size:12px;}
+.lighting-panel input {width:100px;}
+.light-pad {height:70px; position:relative; background:linear-gradient(90deg,#ffffff18 1px,transparent 1px),linear-gradient(#ffffff18 1px,transparent 1px); background-size:25% 25%; border:1px solid #888; touch-action:none;}
+.light-pad span {position:absolute; width:12px; height:12px; border-radius:50%; background:#ffd479; transform:translate(-50%,-50%); pointer-events:none;}
+.four-pass-preview {position:fixed; bottom:0; left:0; right:0; padding:8px; background:#171c24; z-index:25; max-height:30vh; overflow:auto;}
+.pass-grid {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px;}
+.pass-grid figure {margin:0; color:white; font-size:12px;}
+.pass-grid img {width:100%; max-height:17vh; object-fit:contain; background:#333;}
+@media(max-width:700px){.pass-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.lighting-panel{width:180px;}}
+
+/* Keep lighting and previews in the application grid, without covering editing tools. */
+#app { grid-template: "tb tb tb" auto "l v r" minmax(200px,1fr) "tl tl tl" auto "pv pv pv" auto / 180px minmax(0,1fr) 320px; }
+.lighting-panel {position:static; width:auto; max-height:none; margin:10px; padding:10px; overflow:visible;}
+.lighting-panel summary {cursor:pointer; font-weight:600;}
+.lighting-panel input {min-width:0; flex:1;}
+.lighting-panel output {min-width:42px; text-align:right;}
+.four-pass-preview {position:static; grid-area:pv; max-height:25vh; border-top:1px solid var(--line);}
+.light-pad {overflow:hidden;}
+@media(max-width:900px){#app{grid-template-columns:120px minmax(0,1fr) 240px;}.lighting-panel{width:auto;}.pass-grid img{max-height:12vh;}}
