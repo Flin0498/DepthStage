@@ -57,16 +57,24 @@
 
 ---
 
-## 本版**没有**做的事（留给后面几周）
+## 本版**没有**做的事（当时留给后面几周；部分已落地）
 
-| 项 | 现状 | 计划 |
+| 项 | 现状（2026-12-02） | 备注 |
 | --- | --- | --- |
-| 三点布光 + 色温 | 只有 hemisphere + 两盏 directional | 第 3 周：Key/Fill/Rim 三盏 SpotLight + 色温表 |
-| 仅主光投射阴影 | 阴影是全局开关 | 第 3 周：逐灯 `castShadow`，隔离出白模阴影通道 |
-| 双机位 | 本功能分支已由 B 实现独立导演相机与摄影机机位 | `camera` 保留为导出机位；当前显示使用 `activeCamera`，见 `src/camera/README.md` |
-| 35/50/85mm 焦段 | 本功能分支已由 B 实现三档与对焦辅助平面 | `vFOV = 2·atan(20.25 / (2f))`；Alt + 左键拖动对焦平面 |
-| 多镜头序列 `shots[]` | 无（`shots.ts` 只是运镜预设） | 第 3 周，**这是差异化的核心** |
-| 四宫格预览 | 无 | 第 4 周 |
+| 三点布光 + 色温 | 已合入：Key / Fill / Rim 三盏 SpotLight，面板可改高度、强度、色温 | PR #1，`a81b6a2`，2026-11-28 |
+| 仅主光投射阴影 | 已合入：只有 Key `castShadow`；阴影通道关掉 Fill / Rim，白模 Lambert | 同上 |
+| 双机位 | 已由 B 实现独立导演相机与摄影机机位 | `src/camera/README.md` |
+| 35/50/85mm 焦段 | 已由 B 实现三档与对焦辅助平面 | `vFOV = 2·atan(20.25 / (2f))` |
+| 多镜头序列 `shots[]` | 已有 `MultiShotManager` 与一键导出 | 一键全部通道是 beauty / depth / normal / edge，不含 shadow |
+| 四宫格预览 | 已合入：beauty / depth / normal / shadow，640×360 | 下游 1024×1024 走导出面板，不要用预览下载 |
+
+## Member D：三点布光、阴影隔离与四宫格（2026-11-28）
+
+- 提交：`a81b6a2`，合入 `main` 为 PR #1（`0ed899e`）。
+- 文件：`src/studio.ts`（三盏 SpotLight、阴影通道）、`src/preview/memberD.ts`（灯位面板与四宫格）、`src/exporters.ts`（`PassName` 含 `shadow`）、`src/main.ts`（`mountLighting`）。
+- 四宫格预览固定 640×360，四张同分辨率、同一机位。约定默认 1024×1024 由导出面板出，不改预览尺寸。
+- 多镜头一键导出仍是上游/成员 C 的 beauty / depth / normal / edge。F5 只要 depth 与 normal，人为点导出面板，不改这条按钮。
+- 验收：[`../验收记录/Member-D-Acceptance-2026-11-28.md`](../验收记录/Member-D-Acceptance-2026-11-28.md)。
 
 ## 快速验证
 
