@@ -2,12 +2,11 @@
 
 文字文档按用途分开放。课程与提案正文留在本目录；工程改动、成员验收、上游副本分别进子目录，避免和正文混在一起。
 
-下面四个文件保持原位、不要挪动：
+下面三个文件保持原位、不要挪动：
 
 - [`Proposal_撰写框架.md`](Proposal_撰写框架.md)
 - [`Proposal_template.tex`](Proposal_template.tex)
 - [`新细化分工.pdf`](新细化分工.pdf)
-- [`final_project_grade_policy_CG-(CS+SE)_261017.pdf`](final_project_grade_policy_CG-(CS+SE)_261017.pdf)
 
 ## 本目录：课程与提案
 
@@ -23,9 +22,8 @@
 | [`Proposal_撰写框架.md`](Proposal_撰写框架.md) | 提案章节提纲 |
 | [`Proposal_template.tex`](Proposal_template.tex) | 提案 LaTeX 模板 |
 | [`新细化分工.pdf`](新细化分工.pdf) | 组内细化分工原文 |
-| [`final_project_grade_policy_CG-(CS+SE)_261017.pdf`](final_project_grade_policy_CG-(CS+SE)_261017.pdf) | 课程评分、节点、报告结构 |
 
-范围以基线为准。通道字段以导出约定为准。课程评分 PDF 不改写。
+范围以基线为准。通道字段以导出约定为准。课程评分 PDF 只留本地，不提交、不改写。
 
 ## 子目录
 
