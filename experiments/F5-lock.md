@@ -10,9 +10,9 @@ two people standing in a photography studio, one person in the front left, one p
 
 - 种子：`12345`
 - 分辨率：1024×1024（导出面板点「1:1」）
-- ComfyUI 安装位置（不进 Git）：`D:\Coding_Project\CS440\ComfyUI`
-- 底模：`D:\Coding_Project\CS440\ComfyUI\models\checkpoints\`
-- ControlNet：`D:\Coding_Project\CS440\ComfyUI\models\controlnet\`
+- ComfyUI 安装位置（不进 Git）：仓库外并列目录 `ComfyUI/`
+- 底模：`ComfyUI/models/checkpoints/`
+- ControlNet：`ComfyUI/models/controlnet/`
   - `control_v11f1p_sd15_depth`
   - `control_v11p_sd15_normalbae`
 - 生成图目录：`experiments/out/`（不进 Git）

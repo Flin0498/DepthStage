@@ -2,7 +2,7 @@
 
 - 上游仓库：https://github.com/stevenke1981/greybox-previs-studio
 - 上游版本：`ed4e0f3` 之后的 master（package.json 0.1.0，three 0.186.1）
-- 上游许可：MIT，见 `LICENSE`（**未修改**，按课程要求保留原始版权声明）
+- 上游许可：MIT，见 `LICENSE`（**未修改**，保留原始版权声明）
 - 本仓库定位：`v0.0-base`，仅做"让上游输出符合 ControlNet 约定 + 适合零基础交互"的最小改动，不含新功能。
 
 > 报告里引用时建议写：*本项目以 greybox-previs-studio (MIT) 为基线，在其上完成了法线通道编码修复、
@@ -82,7 +82,7 @@
 npm i
 npm run dev      # http://localhost:5173
 npm run build    # 类型检查 + 打包
-npm test         # 35 个上游测试
+npm test         # 以当前提交的 Vitest 输出为准
 ```
 
 ## Member B 后续实现：双机位、焦距与对焦平面
