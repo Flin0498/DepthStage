@@ -1,0 +1,7 @@
+﻿Area,Method,Success Criteria
+Interaction (A),Manual + unit checks,Default scene is clean; objects move only on XZ and rotate on Y; camera does not orbit during drag
+Camera (B),Existing camera-rig tests + manual,Director/shot switch preserves both poses; 35/50/85 mm match full-frame formula; focus plane sits on shot axis
+Multi-shot (C),Vitest (multi-shot.test.ts) + manual export,Add/switch/rename/delete restore camera correctly; batch export produces aligned 4-pass sets per shot
+Lighting & preview (D),Visual inspection + pass comparison,Key/Fill/Rim controllable; shadow pass isolates key-light shadows; four-up stays in sync
+AI loop (E),ComfyUI runs on exported depth/normal,Generated images respect layout and perspective across shots; failure cases documented
+Regression,Full test suite + npm run build,"No breakage to timeline, history, or base passes; CI green"

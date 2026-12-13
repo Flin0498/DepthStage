@@ -14,13 +14,16 @@
 | [`验收.md`](验收.md) | 条目与状态 |
 | [`大纲.docx`](大纲.docx) | 早期整合路线原文 |
 | [`新细化分工.pdf`](新细化分工.pdf) | 组内分工原文 |
+| [`table-3.csv`](table-3.csv) | A–E 验收对照表 |
+| [`figures/Previs-Architecture.drawio`](figures/Previs-Architecture.drawio) | 架构图源文件 |
+| [`figures/Previs-Architecture.svg`](figures/Previs-Architecture.svg) | 架构图矢量导出 |
 
 仓库中**没有** `Proposal_撰写框架.md`。下列文件只留本机，**不要加入 Git**：
 
 - `CS440 Project Proposal.pdf`
 - `Proposal_template.tex`
-- `docs/figures/`
 - 课程名单、答辩顺序、评分政策 PDF
+- `figures/` 里与 SVG 重复的 PNG、Office 临时锁文件
 
 ## 子目录
 
@@ -47,7 +50,7 @@
 
 | 类别 | 说明 |
 |------|------|
-| GitHub | 提交上表已跟踪的 markdown，以及已在跟踪的 `大纲.docx`、`新细化分工.pdf` |
-| 不要提交 | 提案编译稿与 LaTeX、`docs/figures/`、课程名单/答辩顺序/评分政策 PDF、生成图、`node_modules`、ComfyUI |
+| GitHub | 提交上表已跟踪的 markdown、`大纲.docx`、`新细化分工.pdf`、`table-3.csv`、架构图 drawio/svg |
+| 不要提交 | 提案编译稿与 LaTeX、课程名单/答辩顺序/评分政策 PDF、生成图、`node_modules`、ComfyUI、课程答辩 PPT |
 | 只读 | 导出约定的极性、空间和材质（改动须在文末记变更）；大纲 docx；上游副本 |
 | 可编辑 | 验收状态、参考项目的许可证备注、本地图 |
