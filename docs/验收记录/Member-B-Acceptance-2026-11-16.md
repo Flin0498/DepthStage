@@ -90,3 +90,9 @@
 重跑时先启动 Vite，再执行 `node scripts/accept-member-b-final.mjs`（默认可见 Edge；可通过 `CHROME` 指定 Chrome 路径），最后用安装了 Pillow/NumPy 的 Python 执行 `python scripts/check-member-b-evidence.py`。脚本只对自己的新测试浏览器会话设置诊断场景，不会改写源代码。
 
 本轮已重新执行并通过：`npm run build`；`npm test` 共 83 项；`npm run verify:member-b` 共 14 项；新验收脚本定向 ESLint；`git diff --check`。人工鼠标/触控板手感、其他显卡/浏览器组合及实际 ComfyUI 推理仍不冒充自动通过。
+
+## 结项状态补充（2026-12-20）
+
+- 上述双机位、35/50/85 mm 焦段与可拖对焦平面已合入 `main` 并交付最终版本 **DepthStage**。
+- 原旧 `src/stage/` 死代码（26 项旧测试）已在后续清理中移除，整合全组模块后的回归测试为 **80/80 Vitest 单元测试** + **10/10 浏览器撤销/重做检查**全部通过。
+- 原表中标注 `NOT VERIFIED` 的 **C1（ComfyUI / ControlNet 下游验证）** 已由 Member E 在仓库外 ComfyUI 完成三机位锁定对照，记录见 [`../../experiments/F5-lock.md`](../../experiments/F5-lock.md)。

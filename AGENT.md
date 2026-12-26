@@ -1,59 +1,57 @@
 # AGENT.md
 
-项目名称：PrevisPass-基于 Three.js 的漫剧分镜空间几何与三点布光预演生成器。短名 PrevisPass。对外标题用全称，不要另起名字。
+项目名称：**DepthStage: Interactive 3D Staging for Aligned Depth, Normal, and Shadow Passes**（开发期原名 PrevisPass，GitHub 仓库 URL 仍为 `PrevisPass`）。
 
-给在本仓库工作的编码 Agent（Cursor 等）用，与根目录 `README.md` 并列。人看 README；Agent 先读本文件，再读 `docs/导出约定.md` 和 `docs/基线.md`，然后读将要改的子目录 README。文档地图是 `docs/README.md`：课程正文在 `docs/` 根目录，改动记录 / 验收记录 / 上游副本在对应子目录。
+给在本仓库工作的编码 Agent 使用，与根目录 `README.md` 并列。人看 `README.md`；Agent 先读本文件，再读 `docs/规范/导出约定.md` 与 `docs/README.md`，然后读将要改的子目录 `README.md`。
 
 ## 必读顺序
 
 1. 本文件
-2. `docs/基线.md`
-3. `docs/导出约定.md`
-4. `docs/参考项目.md`
-5. `docs/README.md`
-6. 将要改的那个子目录里的 `README.md`
+2. `docs/README.md`（文档总地图）
+3. `docs/规范/导出约定.md`（通道极性、法线空间、阴影材质）
+4. `docs/规范/实际执行分工.csv`（Member A–E 实际职责与验收口径）
+5. `docs/规范/参考项目.md`（开源边界）
+6. 将要改的子目录 `README.md`
 
-导出极性、法线空间和阴影材质以 `docs/导出约定.md` 为准。约定与实现冲突时，改代码去符合约定。不得把「不做」清单里的功能加回来，除非用户明确要求改基线。
+导出极性、法线空间和阴影材质以 `docs/规范/导出约定.md` 为准。通道名对外统一称 **beauty**（非 `color`）。
 
 ## 允许改 / 禁止改
 
 | 路径 | Agent |
 |------|--------|
-| `src/**` | 可编辑。跨 `studio` / `stage` / `passes` / `preview` 时先看各目录 README 的职责 |
-| `experiments/` | 可写步骤和记录。生成图默认不提交 |
-| `assets/` | 首版不要加模型、贴图包、骨骼 |
-| `docs/导出约定.md` | 默认只读。用户明确要求改极性或材质时才动，并在文内记一笔变更 |
-| `docs/基线.md` | 可改措辞。不得把已否决的范围写回「要做」 |
-| `docs/*.docx` `docs/*.pdf` | 只读 |
+| `src/**` | 可编辑。修改后必须跑 `npm test` 与 `npm run build` |
+| `experiments/` | 可写步骤与书面记录。`experiments/out/` 与生成图不提交 |
+| `docs/规范/导出约定.md` | 现行通道规范；修改极性、空间或材质时同步更新源码与测试 |
+| `docs/上游/**` | 只读合规留底（MIT 许可证与上游原版文档/配图），不改动 |
+| 根目录课程交付物（报告 PDF、提案 PDF、答辩 PPT/PDF、演示视频、评分/答辩顺序 PDF） | **只读且不入库**（已在 `.gitignore` 忽略），严禁移动或覆盖 |
 | `LICENSE` | 只读 |
-| `.gitignore` | 可编辑。`node_modules/`、`dist/`、实验输出必须继续忽略 |
+| `.gitignore` | 可编辑。`node_modules/`、`dist/`、实验输出与根目录交付大文件必须保持忽略 |
 
-不要按成员姓名建目录。不要把课程 PPT、微信稿、ComfyUI 整包放进仓库。
+不要按成员姓名建目录，文档正文统一写 Member A–E（不写中文姓氏）。不要把课程 PPT、演示视频或 ComfyUI 整包提交到仓库。
 
-## 实现红线
+## 实现与实验红线
 
-- 不克隆、不 subtree 引入 `direct-light`、`CozyClay`、`storyai-3d-director-desk`、`monoform-previs-studio`、`framepilot`。它们只作对照，见 `docs/参考项目.md`。
-- 技术栈停在 Vite + Three.js。不上 React、不上 WebGPU、不上 Tauri。
-- 阴影通道禁止 `MeshBasicMaterial`。白模用白色 `MeshLambertMaterial` 或 `MeshStandardMaterial`，只留主光及其阴影。
-- 深度导出使用视图空间线性深度，近白远黑，拉伸区间写在约定里。禁止直接把 `gl_FragCoord.z` 当灰度。
-- 法线是相机空间，`(n * 0.5) + 0.5`。未用立方体三个可见面核对之前，不要在界面或报告里写「已兼容 NormalBAE」。
-- 拖拽结束时把物体底面锁回地面高度。只隐藏 TransformControls 的 Y 轴不够。
-- 拖动物体时关掉轨道控制，结束后恢复。
-- 下游实验只喂深度图和法线图。颜色图和阴影图不作为 ControlNet 条件。
-- 不训练扩散模型，不把 ComfyUI 嵌进页面。
+- 开源基线为 `stevenke1981/greybox-previs-studio`（MIT），许可证原文保留在 `docs/上游/`。不克隆、不 subtree 引入 `direct-light`、`CozyClay`、`storyai-3d-director-desk`、`monoform-previs-studio`、`framepilot`。
+- 技术栈停在 Vite + Three.js + TypeScript。不上 React、不上 WebGPU、不上 Tauri。
+- 阴影通道禁止 `MeshBasicMaterial`；白模使用白色 `MeshLambertMaterial`，只保留 Key 主光并关闭 Fill/Rim。
+- 深度通道使用视图空间线性深度（近白远黑，包围球自适应 `uNear`/`uFar`），禁止直接输出 `gl_FragCoord.z`。
+- 法线通道为相机空间 NormalBAE 约定（R 通道翻转 `0.5 - 0.5 n_x`，背景中性蓝 `RGB (128, 128, 255)`），导出渲染器关闭 MSAA。
+- 交互：XZ 纯水平平移、Y 轴五点向下射线止停、仅绕 Y 轴旋转；拖动 gizmo / 对焦平面 / 灯球时暂停轨道控制，松手恢复。
+- 四宫格预览固定 640×360，仅作看齐检查；下游实验只喂导出面板 1:1（1024×1024）的 `depth.png` 与 `normal.png`。`beauty`、`shadow`、批量导出的 `edge` 均不送入 ControlNet。
+- 不训练扩散模型，不把 ComfyUI 或模型权重放进仓库。
 
-## 本机
+## 本机与验证
 
 - 路径：`D:\Coding_Project\CS440\Project`
-- Windows 上用 Node 跑 Vite。本仓库没有 C/Make 主线。
-- 进度与通过标准：`docs/验收.md`。
+- Windows 上使用 Node 跑 Vite 与 Vitest（`npm test` 当前 80 项）。
+- 验收状态见 `docs/规范/验收.md`；脚本清单见 `scripts/README.md`。
 
 ## Git
 
-- 默认在当前分支工作。用户未要求时不要 `commit` / `push` / `--force`。
-- 用户要求提交时，不要把 `.gitignore` 已忽略的文件用 `-f` 加进去。
+- 默认在当前分支工作。用户未明确要求时不要 `commit` / `push` / `--force`。
+- 不要把 `.gitignore` 已忽略的文件用 `git add -f` 加进去。
 - 不要改 `git config`。
 
 ## 对用户说话
 
-用户规则要求简体中文。不要把「已完成」说成远程已有，除非已经 `push` 且远程能列出该路径。
+遵循用户规则使用简体中文。未执行 `push` 前不得声称远程已有更新。

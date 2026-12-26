@@ -1,56 +1,50 @@
 # 文档地图
 
-约定与对照在本目录；改动记录、验收记录、上游副本在子目录。成员在文内只写 Member A–E，不写姓名。
+本项目文档按「现行规范 / 架构图 / 改动记录 / 验收记录 / 上游合规副本」分层存放。正文统一使用 Member A–E，不按成员姓名建目录。
 
-## 本仓库已跟踪
+## 目录总览
 
-| 文档 | 用途 |
-|------|------|
-| [`PrevisPass_项目方案.md`](PrevisPass_项目方案.md) | 方案：动机、设计、实验、进度 |
-| [`基线.md`](基线.md) | 首版要做和明确不做 |
-| [`导出约定.md`](导出约定.md) | 四通道分辨率、极性、法线空间、阴影材质 |
-| [`参考项目.md`](参考项目.md) | 开源对照：借什么、不拷什么 |
-| [`开源整合路线.md`](开源整合路线.md) | 早期设想与实际落地对照；引用以参考项目为准 |
-| [`验收.md`](验收.md) | 条目与状态 |
-| [`大纲.docx`](大纲.docx) | 早期整合路线原文 |
-| [`新细化分工.pdf`](新细化分工.pdf) | 组内分工原文 |
-| [`table-3.csv`](table-3.csv) | A–E 验收对照表 |
-| [`figures/Previs-Architecture.drawio`](figures/Previs-Architecture.drawio) | 架构图源文件 |
-| [`figures/Previs-Architecture.svg`](figures/Previs-Architecture.svg) | 架构图矢量导出 |
+| 目录 / 文件 | 用途 | 状态 |
+|---|---|---|
+| [`规范/`](#规范) | 通道导出约定、实际执行分工、验收终态、开源对照边界 | 生效 |
+| [`figures/`](#架构图) | 系统架构图源文件（`.drawio` / `.svg`） | 生效 |
+| [`改动记录/CHANGELOG.md`](改动记录/CHANGELOG.md) | 完整版本演进（v0.0 → v1.0 DepthStage） | 生效 |
+| [`验收记录/`](#验收记录) | Member B、Member D 验收记录、证据图与结项补充 | 测试凭证 |
+| [`上游/`](上游/upstream-greybox-README.md) | `greybox-previs-studio`（MIT）原版许可证、说明与配图 | 只读合规 |
 
-仓库中**没有** `Proposal_撰写框架.md`。下列文件只留本机，**不要加入 Git**：
+---
 
-- `CS440 Project Proposal.pdf`
-- `Proposal_template.tex`
-- 课程名单、答辩顺序、评分政策 PDF
-- `figures/` 里与 SVG 重复的 PNG、Office 临时锁文件
+## 规范
 
-## 子目录
+| 文件 | 用途 |
+|---|---|
+| [`规范/导出约定.md`](规范/导出约定.md) | DepthStage v1.0 通道口径、深度极性、NormalBAE 法线重映射与阴影材质 |
+| [`规范/实际执行分工.csv`](规范/实际执行分工.csv) | Member A–E 实际职责、验证方式与通过标准 |
+| [`规范/验收.md`](规范/验收.md) | P1–P3、F1–F5 验收条目与结项终态 |
+| [`规范/参考项目.md`](规范/参考项目.md) | 开源对照边界：参考什么、不拷什么 |
 
-| 目录 | 放什么 |
-|------|--------|
-| [`改动记录/`](改动记录/PATCHES.md) | 相对上游的补丁说明、版本小结 |
-| [`验收记录/`](验收记录/Member-B-Acceptance-2026-11-16.md) | 已完成的成员验收与证据图 |
-| [`上游/`](上游/upstream-greybox-README.md) | greybox-previs-studio 原文与配图（MIT 保留） |
+## 架构图
 
-改动记录：
+- [`figures/DepthStage-Architecture.drawio`](figures/DepthStage-Architecture.drawio) — 架构图源文件
+- [`figures/DepthStage-Architecture.svg`](figures/DepthStage-Architecture.svg) — 矢量导出
 
-- [`改动记录/PATCHES.md`](改动记录/PATCHES.md) — v0.0 相对上游改了什么；Member D 的三点光与四宫格补记在文内
-- [`改动记录/v0.2-summary.md`](改动记录/v0.2-summary.md) — 双机位、交互、撤销；文末已接上后续合入项
+## 验收记录
 
-验收记录：
-
-- [`验收记录/Member-B-Acceptance-2026-11-16.md`](验收记录/Member-B-Acceptance-2026-11-16.md)
-- [`验收记录/member-b-evidence-2026-11-16/`](验收记录/member-b-evidence-2026-11-16/)
+- [`验收记录/Member-B-Acceptance-2026-11-16.md`](验收记录/Member-B-Acceptance-2026-11-16.md) 与 [`验收记录/member-b-evidence-2026-11-16/`](验收记录/member-b-evidence-2026-11-16/)
 - [`验收记录/Member-D-Acceptance-2026-11-28.md`](验收记录/Member-D-Acceptance-2026-11-28.md)
 
-源码旁的 `src/*/README.md` 只说明该目录职责。下游步骤在 [`../experiments/README.md`](../experiments/README.md)。Agent 入口是仓库根的 [`../AGENT.md`](../AGENT.md)。
+---
 
-## 规则
+## 其他入口
+
+- 源码职责说明：[`../src/README.md`](../src/README.md)
+- 下游对照步骤与锁定记录：[`../experiments/README.md`](../experiments/README.md)、[`../experiments/F5-lock.md`](../experiments/F5-lock.md)
+- 验收与示例脚本说明：[`../scripts/README.md`](../scripts/README.md)
+- Agent 协作规则：[`../AGENT.md`](../AGENT.md)
+
+## 入库规则
 
 | 类别 | 说明 |
-|------|------|
-| GitHub | 提交上表已跟踪的 markdown、`大纲.docx`、`新细化分工.pdf`、`table-3.csv`、架构图 drawio/svg |
-| 不要提交 | 提案编译稿与 LaTeX、课程名单/答辩顺序/评分政策 PDF、生成图、`node_modules`、ComfyUI、课程答辩 PPT |
-| 只读 | 导出约定的极性、空间和材质（改动须在文末记变更）；大纲 docx；上游副本 |
-| 可编辑 | 验收状态、参考项目的许可证备注、本地图 |
+|---|---|
+| 提交到 GitHub | `规范/`、`figures/*.drawio`、`figures/*.svg`、`改动记录/CHANGELOG.md`、`验收记录/`、`上游/` |
+| 仅留本机（不入库） | 根目录 7 份课程交付/政策文件（报告/提案/PPT/演示视频/评分与答辩顺序 PDF）、`experiments/out/`、ComfyUI 与模型权重 |

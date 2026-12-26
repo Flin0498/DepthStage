@@ -1,25 +1,19 @@
 # src/preview/
 
-把四张已经渲染好的图给人看。实现在 [`memberD.ts`](memberD.ts)（`mountLighting`），通道渲染走 [`../exporters.ts`](../exporters.ts) 与 [`../studio.ts`](../studio.ts)。
+三点布光控制面板与同机位四宫格预览条。实现在 [`memberD.ts`](memberD.ts)（`mountLighting`），通道渲染调用 [`../exporters.ts`](../exporters.ts) 与 [`../studio.ts`](../studio.ts)。
 
 ## 范围
 
-- HTML/CSS 四宫格，不用 WebGPU，不用额外调试库。
-- 并排显示颜色、深度、法线、阴影，固定 640×360，四张同分辨率。
-- 格子可下载 PNG，文件名遵循 [`../../docs/导出约定.md`](../../docs/导出约定.md)：`color.png`、`depth.png`、`normal.png`、`shadow.png`。这些是预览尺寸，不是约定的 1024×1024。
-- 格子旁写上「近白远黑」和「相机空间法线」，避免下游看反。
-- 下游 F5 不要用本目录的下载图。在导出面板选 1024×1024（「1:1」），只导出 depth 与 normal。
-
-## 不做
-
-分镜时间轴、多镜头缩略图墙、把图片上传到扩散服务。
+- HTML/CSS 四宫格，不引入 WebGPU 或额外调试库。
+- 并排显示 **beauty、linear depth、camera-space normal、key-light shadow** 四张同机位图，固定 **640×360**，用于实时看齐检查。
+- 单元格支持下载 PNG（预览尺寸；代码内部原图下载文件名沿用 `color.png` 以兼容既有脚本，对外口径统一为 beauty 通道）。
+- 面板与场景内可拖灯球支持调节 Key / Fill / Rim 的位置、强度与色温；仅 Key 投射阴影。
+- **下游注意**：F5 对照实验不要使用本面板下载的 640×360 预览图；应在右侧导出面板选 1:1（1024×1024）分别导出 `depth.png` 与 `normal.png`。
 
 ## 规则
 
 | 类别 | 说明 |
 |------|------|
 | GitHub | 提交页面代码与本 README |
-| 只读 | 四张图的名称和顺序 |
-| 可编辑 | 布局和下载（Member D） |
-
-图像内容由 `passes/` 和正常渲染产生。本目录发现极性不对时，改 `passes/`，不在预览里用滤镜把图反相凑合。
+| 约定参考 | [`../../docs/规范/导出约定.md`](../../docs/规范/导出约定.md) |
+| 负责模块 | Member D（灯光控制、阴影隔离与四宫格预览） |

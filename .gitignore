@@ -1,5 +1,12 @@
-# 课程评分政策（只留本地，不入库）
-docs/final_project_grade_policy_CG-(CS+SE)_261017.pdf
+# 本地交付物与课程资料（只留本机，不入库）
+CS440_SE440-Report.pdf
+CS440-SE440_Project Proposal.pdf
+demo演示.mp4
+Final Pre-DepthStage.pdf
+Final Pre-DepthStage.pptx
+final_project_grade_policy_CG-(CS+SE)_261017.pdf
+final_project_presentation_ordering.pdf
+docs/figures/*.png
 
 # 依赖与构建
 node_modules/
