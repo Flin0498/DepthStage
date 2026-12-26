@@ -1,7 +1,7 @@
 export type Lang = 'zh' | 'en';
 
 const D: Record<string, [string, string]> = {
-  title: ['白模预演工作室', 'Greybox Previs Studio'],
+  title: ['DepthStage', 'DepthStage'],
   add: ['新增', 'Add'],
   mannequin: ['人偶', 'Mannequin'],
   box: ['方块', 'Box'], cylinder: ['圆柱', 'Cylinder'], sphere: ['球体', 'Sphere'], cone: ['圆锥', 'Cone'],

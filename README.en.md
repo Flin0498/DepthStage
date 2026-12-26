@@ -4,7 +4,7 @@
 
 **Export pixel-aligned depth, normal, and key-light shadow passes from a locked camera to constrain multi-shot image generation.**
 
-A browser-based 3D white-cyc staging studio built with Three.js (developed under the working name PrevisPass): block layouts with grounded constraints, decouple director and shot cameras, light a three-point rig, export aligned passes from one locked camera, and evaluate 1:1 depth and normal maps in an external ControlNet workflow.
+A browser-based 3D white-cyc staging studio built with Three.js: block layouts with grounded constraints, decouple director and shot cameras, light a three-point rig, export aligned passes from one locked camera, and evaluate 1:1 depth and normal maps in an external ControlNet workflow.
 
 [简体中文](README.md) · **English**
 

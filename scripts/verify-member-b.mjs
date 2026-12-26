@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const out = fs.mkdtempSync(path.join(os.tmpdir(), 'previspass-camera-browser-'));
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'depthstage-camera-browser-'));
 const browser = await chromium.launch({
   ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'msedge' }),
   headless: true,

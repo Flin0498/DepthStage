@@ -1,8 +1,8 @@
 {
-  "name": "greybox-previs-studio",
+  "name": "depthstage",
   "version": "0.1.0",
   "private": true,
-  "description": "three.js greybox (白模) previs studio: pose mannequins, keyframe cameras, export stills/passes/video, and send them to image/video generation models.",
+  "description": "DepthStage: browser 3D staging studio for aligned beauty, depth, normal, and shadow passes.",
   "license": "MIT",
   "type": "module",
   "scripts": {

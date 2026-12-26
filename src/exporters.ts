@@ -78,7 +78,7 @@ export async function exportSequenceZip(studio: Studio, o: SequenceOptions): Pro
   } finally {
     studio.applyTime(t0);
   }
-  files['README.txt'] = new TextEncoder().encode(`Greybox Previs Studio sequence\nframes: ${n}\nfps: ${tl.fps}\nsize: ${o.w}x${o.h}\nffmpeg -framerate ${tl.fps} -i beauty/beauty_%05d.png -c:v libx264 -pix_fmt yuv420p out.mp4\n`);
+  files['README.txt'] = new TextEncoder().encode(`DepthStage sequence\nframes: ${n}\nfps: ${tl.fps}\nsize: ${o.w}x${o.h}\nffmpeg -framerate ${tl.fps} -i beauty/beauty_%05d.png -c:v libx264 -pix_fmt yuv420p out.mp4\n`);
   return new Blob([zipSync(files, { level: 0 }) as Uint8Array<ArrayBuffer>], { type: 'application/zip' });
 }
 

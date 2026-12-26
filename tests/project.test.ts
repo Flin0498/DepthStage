@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, parseProject, serializeProject, ProjectError, type Pr
 import { edgeMap } from '../src/edges';
 
 const sample: ProjectData = {
-  format: 'greybox-previs-studio',
+  format: 'depthstage',
   version: 1,
   name: 'shot01',
   objects: [
@@ -60,7 +60,7 @@ describe('edge map', () => {
 
 describe('seated pose snapshots', () => {
   const withHips: ProjectData = {
-    format: 'greybox-previs-studio',
+    format: 'depthstage',
     version: 1,
     name: 'sit',
     objects: [{

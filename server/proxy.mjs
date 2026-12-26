@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Tiny optional CORS proxy for Greybox Previs Studio. No dependencies (Node >= 18).
+// Tiny optional CORS proxy for DepthStage. No dependencies (Node >= 18).
 // Browser calls  http://localhost:8787/<provider>/<upstream-host>/<path>
 // The proxy checks the host against an allow-list, injects the API key from env vars, and forwards.
 // Keys never reach the browser. Run: `npm run proxy` (reads .env in the repo root if present).

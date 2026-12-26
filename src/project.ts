@@ -51,7 +51,7 @@ export interface LightingData {
 
 export interface ProjectData {
   lighting?: LightingData[];
-  format: 'greybox-previs-studio';
+  format: 'depthstage';
   version: 1;
   name: string;
   objects: SceneObjectData[];
@@ -88,7 +88,7 @@ export function parseProject(text: string): ProjectData {
   } catch {
     throw new ProjectError('Not valid JSON');
   }
-  if (raw?.format !== 'greybox-previs-studio') throw new ProjectError('Unknown file format');
+  if (raw?.format !== 'depthstage' && raw?.format !== 'greybox-previs-studio') throw new ProjectError('Unknown file format');
   if (raw.version !== 1) throw new ProjectError(`Unsupported version ${raw.version}`);
   if (!Array.isArray(raw.objects)) throw new ProjectError('objects must be an array');
   const ids = new Set<string>();
@@ -140,7 +140,7 @@ export function parseProject(text: string): ProjectData {
     for (const k of tr.keys) if (typeof k.t !== 'number' || !isNumArray(k.v)) throw new ProjectError(`bad key in ${tr.id}`);
   }
   return {
-    format: 'greybox-previs-studio',
+    format: 'depthstage',
     version: 1,
     name: typeof raw.name === 'string' ? raw.name : 'untitled',
     objects: raw.objects,

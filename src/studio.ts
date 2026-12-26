@@ -1062,7 +1062,7 @@ export class Studio {
     const ms = this.multiShot.toJSON();   // member C 新增：先取出多镜头数据
     return {
       lighting: this.studioLights.map(light => ({ temperature: light.userData.temperature, position: light.position.toArray(), intensity: light.intensity, color: light.color.toArray() })),
-      format: 'greybox-previs-studio',
+      format: 'depthstage',
       version: 1,
       name,
       objects: [...this.entries.values()].map((e) => this.entryData(e)),
