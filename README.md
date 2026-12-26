@@ -55,8 +55,8 @@
 ### 2. 获取源码并安装
 
 ```bash
-git clone https://github.com/Flin0498/PrevisPass.git
-cd PrevisPass
+git clone https://github.com/Flin0498/DepthStage.git
+cd DepthStage
 npm install
 ```
 

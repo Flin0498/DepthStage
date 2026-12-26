@@ -1,6 +1,6 @@
 # AGENT.md
 
-项目名称：**DepthStage: Interactive 3D Staging for Aligned Depth, Normal, and Shadow Passes**（开发期原名 PrevisPass，GitHub 仓库 URL 仍为 `PrevisPass`）。
+项目名称：**DepthStage: Interactive 3D Staging for Aligned Depth, Normal, and Shadow Passes**（开发期原名 PrevisPass，GitHub 仓库为 `Flin0498/DepthStage`）。
 
 给在本仓库工作的编码 Agent 使用，与根目录 `README.md` 并列。人看 `README.md`；Agent 先读本文件，再读 `docs/规范/导出约定.md` 与 `docs/README.md`，然后读将要改的子目录 `README.md`。
 

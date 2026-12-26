@@ -55,8 +55,8 @@ Built incrementally on the MIT-licensed [greybox-previs-studio](https://github.c
 ### 2. Clone and install
 
 ```bash
-git clone https://github.com/Flin0498/PrevisPass.git
-cd PrevisPass
+git clone https://github.com/Flin0498/DepthStage.git
+cd DepthStage
 npm install
 ```
 
