@@ -96,7 +96,7 @@ Downstream steps: [`experiments/README.md`](experiments/README.md).
 ```mermaid
 flowchart LR
     UI[Browser studio] --> Studio[Studio controller]
-    Studio --> Cam[Dual cameras / shots[]]
+    Studio --> Cam[Dual cameras / shots]
     Studio --> Lights[Key Fill Rim]
     Cam --> Export[Same-camera offscreen export]
     Export --> Preview[Four-pass preview 640×360]

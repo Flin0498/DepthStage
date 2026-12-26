@@ -96,7 +96,7 @@ npm test         # 80 项 Vitest 单元测试
 ```mermaid
 flowchart LR
     UI[浏览器白棚] --> Studio[Studio 状态控制器]
-    Studio --> Cam[双机位 / shots[]]
+    Studio --> Cam[双机位 / shots]
     Studio --> Lights[Key Fill Rim]
     Cam --> Export[同机位离屏导出]
     Export --> Preview[四宫格预览 640×360]
